@@ -5,6 +5,21 @@ categories: modules
 permalink: /module-1/
 ---
 
-Work for Module 1 of Deployment of Web Applications:
+Module 1 of Deployment of Web Applications covers:
 
-- [Deploying a Static Website (Next.js)]({{ "/app/" | relative_url }})
+- Web Architecture
+- 1.2 Tech Stacks
+  - React
+  - React Native
+  - Next.js
+  - Angular.js
+  - Lua
+  - C++
+  - Zig
+  - Assembly
+  - JavaScript
+- Deploying on GitHub
+- Static Site Generator: This Jekyll Site
+- [1.6 Exercise: Deploying A Static Website]({{ "/app/" | relative_url }}): my Next.js static site
+- [1.7 Discussion: Solving Hard Problems]({{ "/posts/solving-hard-problems/" | relative_url }}): my discussion post
+- [1.9 Assignment: Memory Lane]({{ "/" | relative_url }})

@@ -4,7 +4,8 @@ date: 2026-11-28 15:00:00 -0500
 categories: blog
 ---
 
-For my static site assignment I am serving Next.js 16 on GitHub Pages. You can view a static version of the Next.js site at <https://panzarinoeve-fs.github.io/Deployment-of-Web-Applications/app/>
+For my static site assignment I am serving Next.js 16 on GitHub Pages. You can view a static version of the Next.js site at:
+<https://panzarinoeve-fs.github.io/Deployment-of-Web-Applications/app/>
 
 GitHub Pages only serves files, so there's no server for Next.js to run on. 
 Next.js can still produce a site that Pages can host, but the default starter needed a few changes first.
