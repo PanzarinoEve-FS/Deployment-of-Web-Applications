@@ -40,7 +40,6 @@ github_username_heading: "Student Github:"
 
 # More GitHub links for the footer, shown under github_username, each with
 # an optional heading above it.
-# (_includes/social.html adds these; minima itself shows only one.)
 github_links:
   - heading: "Main Github:"
     label: EvePanzarino
@@ -62,15 +61,30 @@ course_modules:
   - title: Module 4
     url: /module-4/
 
-# Pages listed in the top menu. Without this, minima lists every page that
-# has a title, which would add the module pages too.
-header_pages:
-  - about.markdown
+# Links in the top menu (_includes/header.html), in order.
+nav:
+  - title: Home
+    url: /
+  - title: All Posts
+    url: /posts/
+  - title: About
+    url: /about/
 
-# Build settings
-theme: minima
+# Build settings. The site uses its own layouts (_layouts/), includes
+# (_includes/), CSS (assets/css/style.css) and JavaScript (assets/js/main.js)
+# instead of a theme.
 plugins:
   - jekyll-feed
+# Blog post addresses, like /posts/why-gem-install-failed-on-my-mac/. The
+# module posts set their own permalink (/module-1/ and so on).
+permalink: /posts/:title/
+# Every post uses the post layout unless it says otherwise.
+defaults:
+  - scope:
+      path: ""
+      type: posts
+    values:
+      layout: post
 # The module posts are dated by the week each module starts. Build posts
 # dated after today too, so all four show now instead of on their dates.
 future: true

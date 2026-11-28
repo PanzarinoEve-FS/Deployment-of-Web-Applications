@@ -1,63 +1,62 @@
 {%- comment -%}
-  Copied from minima 2.5.2's _includes/footer.html. Changed: the first
-  column also shows student_number, school_lines and course_dates from
-  _config.yml, and
-  the third column shows footer_lines and course_modules, one per line,
-  instead of site.description.
-{%- endcomment -%}
-<footer class="site-footer h-card">
-  <data class="u-url" href="{{ "/" | relative_url }}"></data>
+  Three footer columns, all set in _config.yml:
+  1. author, student_number, email, school_lines, course_dates
+  2. github_username (with github_username_heading) and github_links
+  3. footer_lines, then course_modules as links
+{%- endcomment %}
+<footer class="site-footer">
+  <div class="container">
+    <h2 class="footer-title">{{ site.title | escape }}</h2>
+    <div class="footer-columns">
+      <ul class="footer-col">
+        <li class="footer-name">{{ site.author | default: site.title | escape }}</li>
+        {%- if site.student_number %}
+        <li>#{{ site.student_number | escape }}</li>
+        {%- endif %}
+        {%- if site.email %}
+        <li><a href="mailto:{{ site.email }}">{{ site.email }}</a></li>
+        {%- endif %}
+        {%- for line in site.school_lines %}
+        <li>{{ line | escape }}</li>
+        {%- endfor %}
+        {%- if site.course_dates %}
+        <li>{{ site.course_dates | escape }}</li>
+        {%- endif %}
+      </ul>
 
-  <div class="wrapper">
+      <ul class="footer-col">
+        {%- if site.github_username %}
+        <li>
+          {%- if site.github_username_heading %}
+          <span class="footer-label">{{ site.github_username_heading | escape }}</span>
+          {%- endif %}
+          <a class="icon-link" href="https://github.com/{{ site.github_username | cgi_escape | escape }}">{% include icon-github.html %}{{ site.github_username | escape }}</a>
+        </li>
+        {%- endif %}
+        {%- for link in site.github_links %}
+        <li>
+          {%- if link.heading %}
+          <span class="footer-label">{{ link.heading | escape }}</span>
+          {%- endif %}
+          <a class="icon-link" href="{{ link.url | escape }}">{% include icon-github.html %}{{ link.label | escape }}</a>
+        </li>
+        {%- endfor %}
+      </ul>
 
-    <h2 class="footer-heading">{{ site.title | escape }}</h2>
-
-    <div class="footer-col-wrapper">
-      <div class="footer-col footer-col-1">
-        <ul class="contact-list">
-          <li class="p-name">
-            {%- if site.author -%}
-              {{ site.author | escape }}
-            {%- else -%}
-              {{ site.title | escape }}
-            {%- endif -%}
-            </li>
-            {%- if site.student_number -%}
-            <li class="student-number">#{{ site.student_number | escape }}</li>
-            {%- endif -%}
-            {%- if site.email -%}
-            <li><a class="u-email" href="mailto:{{ site.email }}">{{ site.email }}</a></li>
-            {%- endif -%}
-            {%- for line in site.school_lines -%}
-            <li>{{ line | escape }}</li>
-            {%- endfor -%}
-            {%- if site.course_dates -%}
-            <li>{{ site.course_dates | escape }}</li>
-            {%- endif -%}
-        </ul>
-      </div>
-
-      <div class="footer-col footer-col-2">
-        {%- include social.html -%}
-      </div>
-
-      <div class="footer-col footer-col-3">
-        <p>
-          {%- for line in site.footer_lines -%}
-            {{ line | escape }}<br>
-          {%- endfor -%}
-          {%- for module in site.course_modules -%}
-            {%- if module.url -%}
-              <a href="{{ module.url | relative_url }}">{{ module.title | escape }}</a>
-            {%- else -%}
-              {{ module.title | escape }}
-            {%- endif -%}
-            {%- unless forloop.last -%}<br>{%- endunless -%}
-          {%- endfor -%}
-        </p>
-      </div>
+      <ul class="footer-col">
+        {%- for line in site.footer_lines %}
+        <li class="footer-label">{{ line | escape }}</li>
+        {%- endfor %}
+        {%- for module in site.course_modules %}
+        <li>
+          {%- if module.url -%}
+          <a href="{{ module.url | relative_url }}">{{ module.title | escape }}</a>
+          {%- else -%}
+          {{ module.title | escape }}
+          {%- endif -%}
+        </li>
+        {%- endfor %}
+      </ul>
     </div>
-
   </div>
-
 </footer>

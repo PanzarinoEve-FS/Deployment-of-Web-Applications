@@ -4,15 +4,14 @@ title: About
 permalink: /about/
 ---
 
-This is the base Jekyll theme. You can find out more info about customizing your Jekyll theme, as well as basic Jekyll usage documentation at [jekyllrb.com](https://jekyllrb.com/)
+This blog is where I write about what I'm learning in Deployment of Web Applications, part of the Web Development Bachelor's program at Full Sail University. Posts cover the tools I use and the problems I run into while getting sites online.
 
-You can find the source code for Minima at GitHub:
-[jekyll][jekyll-organization] /
-[minima](https://github.com/jekyll/minima)
+## How this site is built
 
-You can find the source code for Jekyll at GitHub:
-[jekyll][jekyll-organization] /
-[jekyll](https://github.com/jekyll/jekyll)
+- **Content:** each post is a Markdown file in `jekyll/_posts/`.
+- **Pages:** [Jekyll](https://jekyllrb.com) turns the posts into HTML using layouts I wrote myself, with no theme.
+- **Styling:** my own CSS, with a light and a dark theme.
+- **JavaScript:** a light/dark switch in the header, and search and filters on the [All Posts]({{ "/posts/" | relative_url }}) page.
+- **Hosting:** GitHub Actions builds the site on every push to `main` and publishes it to GitHub Pages.
 
-
-[jekyll-organization]: https://github.com/jekyll
+The code is on [GitHub](https://github.com/PanzarinoEve-FS/Deployment-of-Web-Applications).

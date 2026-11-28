@@ -1,0 +1,39 @@
+---
+layout: default
+title: All Posts
+permalink: /posts/
+---
+<div class="archive">
+  <h1>All Posts</h1>
+  <p class="archive-intro">Every post on this site, newest first.</p>
+
+  {%- comment -%}
+    The search box and category buttons are shown and run by assets/js/main.js.
+    Without JavaScript the page still lists every post.
+  {%- endcomment %}
+  <form class="post-filter" role="search" hidden>
+    <div class="filter-search">
+      <label for="post-search">Search posts</label>
+      <input id="post-search" type="search" name="q" placeholder="Try &ldquo;GitHub&rdquo; or &ldquo;Ruby&rdquo;" autocomplete="off">
+    </div>
+    <div class="filter-buttons" role="group" aria-label="Show posts from">
+      <button type="button" data-filter="all" aria-pressed="true">All</button>
+      {%- for category in site.categories %}
+      <button type="button" data-filter="{{ category[0] }}" aria-pressed="false">{{ category[0] | capitalize }}</button>
+      {%- endfor %}
+    </div>
+  </form>
+  <p class="filter-status" aria-live="polite"></p>
+
+  {%- assign months = site.posts | group_by_exp: "post", "post.date | date: '%B %Y'" %}
+  {%- for month in months %}
+  <section class="archive-month" aria-labelledby="month-{{ forloop.index }}">
+    <h2 id="month-{{ forloop.index }}">{{ month.name }}</h2>
+    <div class="post-grid">
+      {%- for post in month.items %}
+      {% include post-card.html post=post %}
+      {%- endfor %}
+    </div>
+  </section>
+  {%- endfor %}
+</div>

@@ -1,0 +1,44 @@
+---
+layout: default
+---
+{%- assign category = page.categories | first | default: "blog" %}
+{%- assign words = content | strip_html | number_of_words %}
+{%- assign minutes = words | plus: 199 | divided_by: 200 %}
+{%- if minutes < 1 %}{% assign minutes = 1 %}{% endif %}
+<article class="post">
+  <header class="post-header">
+    <p class="post-meta">
+      <a class="tag tag-{{ category }}" href="{{ '/posts/' | relative_url }}?category={{ category }}">{{ category | capitalize }}</a>
+      <time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: "%B %-d, %Y" }}</time>
+      <span aria-hidden="true">&middot;</span>
+      <span>{{ minutes }} min read</span>
+    </p>
+    <h1>{{ page.title | escape }}</h1>
+  </header>
+  <div class="post-content">
+    {{ content }}
+  </div>
+</article>
+
+{%- comment -%}
+  Previous and next links stay within the post's category (blog posts link
+  to blog posts, modules to modules), in date order.
+{%- endcomment -%}
+{%- assign siblings = site.categories[category] | reverse %}
+{%- assign index = 0 %}
+{%- for sibling in siblings %}
+  {%- if sibling.url == page.url %}{% assign index = forloop.index0 %}{% endif %}
+{%- endfor %}
+{%- assign previous_index = index | minus: 1 %}
+{%- assign next_index = index | plus: 1 %}
+<nav class="post-nav" aria-label="More posts">
+  {%- if previous_index >= 0 %}
+  {%- assign previous_post = siblings[previous_index] %}
+  <a class="post-nav-prev" href="{{ previous_post.url | relative_url }}" rel="prev"><span>&larr; Previous</span>{{ previous_post.title | escape }}</a>
+  {%- endif %}
+  <a class="post-nav-all" href="{{ '/posts/' | relative_url }}">All posts</a>
+  {%- assign next_post = siblings[next_index] %}
+  {%- if next_post %}
+  <a class="post-nav-next" href="{{ next_post.url | relative_url }}" rel="next"><span>Next &rarr;</span>{{ next_post.title | escape }}</a>
+  {%- endif %}
+</nav>

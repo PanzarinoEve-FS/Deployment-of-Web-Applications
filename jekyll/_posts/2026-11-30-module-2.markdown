@@ -1,6 +1,7 @@
 ---
 layout: post
 title: Module 2
+categories: modules
 permalink: /module-2/
 ---
 

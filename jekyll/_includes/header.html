@@ -1,0 +1,18 @@
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="site-title" href="{{ '/' | relative_url }}">{{ site.title | escape }}</a>
+    <nav class="site-nav" aria-label="Main">
+      {%- for item in site.nav %}
+        {%- assign current = false %}
+        {%- if page.url == item.url %}
+          {%- assign current = true %}
+        {%- elsif item.url != "/" and page.url contains item.url %}
+          {%- assign current = true %}
+        {%- endif %}
+      <a href="{{ item.url | relative_url }}"{% if current %} aria-current="page"{% endif %}>{{ item.title | escape }}</a>
+      {%- endfor %}
+      {%- comment -%} main.js shows this button; it does nothing without JavaScript. {%- endcomment %}
+      <button class="theme-toggle" type="button" hidden>Dark mode</button>
+    </nav>
+  </div>
+</header>
