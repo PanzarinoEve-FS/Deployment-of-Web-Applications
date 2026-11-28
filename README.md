@@ -18,7 +18,7 @@ A bare-bones static site built with [Next.js](https://nextjs.org) and served und
 | `next.config.ts`               | Next.js settings: static export and the `/app/` base path         |
 | `jekyll/_posts/`               | Blog and module posts, one Markdown file each                     |
 | `jekyll/_layouts/`             | The blog's page layouts: default (shared shell), home, post, page |
-| `jekyll/_includes/`            | Header, footer, post card and the GitHub icon                     |
+| `jekyll/_includes/`            | Header, footer, post list item and the GitHub icon                |
 | `jekyll/archive.html`          | The All Posts page, at `/posts/`                                  |
 | `jekyll/assets/css/style.css`  | The blog's CSS, with light and dark themes                        |
 | `jekyll/assets/js/main.js`     | The theme switch and the All Posts search and filters             |
@@ -31,7 +31,7 @@ The Jekyll site is a blog with its own layouts, CSS and JavaScript, and no theme
 
 - **All Posts** (`/posts/`) lists every post, grouped by month, with a search box and Blog / Modules filters. The filters also work from the address, for example `/posts/?category=blog` or `/posts/?q=ruby`.
 - **Each post** uses `post.html`: category, date and reading time, then Previous / All posts / Next links to the posts around it in the same category.
-- **The home page** shows the latest blog posts, then Modules 1 to 4.
+- **The home page** lists the blog posts, newest first, then Modules 1 to 4.
 - **The header** links Home, All Posts and About, and has a light/dark switch that remembers your choice. Without a saved choice, the site follows your system's setting.
 
 ## Run the Next.js site locally
@@ -112,7 +112,7 @@ The repo's Pages source must be set to **GitHub Actions** (Settings â†’ Pages â†
 - In Jekyll pages and templates, build links with `relative_url`, for example `{{ "/about/" | relative_url }}`, so they include the `/Deployment-of-Web-Applications` prefix. A hardcoded leading `/` breaks on GitHub Pages.
 - Don't give any Jekyll page the `/app/` path. The Next.js site is copied there.
 - The blog's title, menu and footer are set in `jekyll/_config.yml`. The menu is `nav`. The footer shows `author`, `student_number`, `email`, `school_lines`, `course_dates`, `github_username`, `github_username_heading`, `github_links`, `footer_lines` and `course_modules`. Each module's `url` sets where its footer link goes.
-- The blog's CSS is `jekyll/assets/css/style.css`. The colors are custom properties at the top of the file, and the dark theme swaps their values. The layout is up to 1400px wide, with post text kept to a readable width, and the footer is three equal columns that stack at 800px and narrower. Change the CSS there, not in `jekyll/_site/`, which every build rewrites.
+- The blog's CSS is `jekyll/assets/css/style.css`, a plain look with the system font, blue links and grey details. The colors are custom properties at the top of the file, and the dark theme swaps their values. The layout is up to 1400px wide, and the footer is three equal columns that stack at 800px and narrower (80% wide, then 90% at 600px and narrower). Change the CSS there, not in `jekyll/_site/`, which every build rewrites.
 - Blog posts have `categories: blog` and live at `/posts/<title>/`. The modules are posts with `categories: modules`, dated by the week each module starts, and each one's `permalink` keeps it at `/module-1/` to `/module-4/`. `future: true` in `jekyll/_config.yml` shows posts dated after today.
 - The Jekyll build uses Ruby 4.0 and the exact gem versions in `jekyll/Gemfile.lock`. If you add or update a gem, commit the new `jekyll/Gemfile.lock`.
 - `node_modules/`, `.next/`, `out/`, `jekyll/_site/` and `.env*` files are listed in `.gitignore`, so they're never committed.

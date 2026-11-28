@@ -4,8 +4,8 @@ title: All Posts
 permalink: /posts/
 ---
 <div class="archive">
-  <h1>All Posts</h1>
-  <p class="archive-intro">Every post on this site, newest first.</p>
+  <h1 class="page-heading">All Posts</h1>
+  <p>Every post on this site, newest first.</p>
 
   {%- comment -%}
     The search box and category buttons are shown and run by assets/js/main.js.
@@ -28,12 +28,12 @@ permalink: /posts/
   {%- assign months = site.posts | group_by_exp: "post", "post.date | date: '%B %Y'" %}
   {%- for month in months %}
   <section class="archive-month" aria-labelledby="month-{{ forloop.index }}">
-    <h2 id="month-{{ forloop.index }}">{{ month.name }}</h2>
-    <div class="post-grid">
+    <h2 class="post-list-heading" id="month-{{ forloop.index }}">{{ month.name }}</h2>
+    <ul class="post-list">
       {%- for post in month.items %}
-      {% include post-card.html post=post %}
+      {% include post-item.html post=post show_category=true %}
       {%- endfor %}
-    </div>
+    </ul>
   </section>
   {%- endfor %}
 </div>

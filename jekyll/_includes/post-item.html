@@ -1,0 +1,12 @@
+{%- comment -%}
+  One post in a list, used on the home page and the All Posts page.
+  Pass the post in: {% include post-item.html post=post %}
+  Add show_category=true to print the category after the date.
+  data-category and data-search are read by the filter in assets/js/main.js.
+{%- endcomment %}
+{%- assign item_post = include.post %}
+{%- assign item_category = item_post.categories | first | default: "blog" %}
+<li class="post-item" data-category="{{ item_category }}" data-search="{{ item_post.title | append: ' ' | append: item_post.content | strip_html | normalize_whitespace | downcase | escape }}">
+  <span class="post-meta"><time datetime="{{ item_post.date | date_to_xmlschema }}">{{ item_post.date | date: "%b %-d, %Y" }}</time>{% if include.show_category %} &bull; {{ item_category | capitalize }}{% endif %}</span>
+  <h3><a class="post-link" href="{{ item_post.url | relative_url }}">{{ item_post.title | escape }}</a></h3>
+</li>

@@ -1,37 +1,33 @@
 ---
 layout: default
 ---
-<section class="intro">
-  <h1>{{ site.title | escape }}</h1>
+<div class="home">
+  {%- if page.title %}
+  <h1 class="page-heading">{{ page.title | escape }}</h1>
+  {%- endif %}
+
   {{ content }}
-</section>
 
-{%- assign blog_posts = site.categories.blog %}
-{%- if blog_posts %}
-<section class="home-section" aria-labelledby="latest-heading">
-  <div class="section-head">
-    <h2 id="latest-heading">Latest posts</h2>
-    <a href="{{ '/posts/' | relative_url }}">All posts &rarr;</a>
-  </div>
-  <div class="post-grid">
+  {%- assign blog_posts = site.categories.blog %}
+  {%- if blog_posts %}
+  <h2 class="post-list-heading">Posts</h2>
+  <ul class="post-list">
     {%- for post in blog_posts %}
-    {% include post-card.html post=post %}
+    {% include post-item.html post=post %}
     {%- endfor %}
-  </div>
-</section>
-{%- endif %}
+  </ul>
+  {%- endif %}
 
-{%- comment -%} Modules read Module 1 to Module 4, oldest first. {%- endcomment -%}
-{%- assign module_posts = site.categories.modules | reverse %}
-{%- if module_posts.size > 0 %}
-<section class="home-section" aria-labelledby="modules-heading">
-  <div class="section-head">
-    <h2 id="modules-heading">Modules</h2>
-  </div>
-  <div class="post-grid">
+  {%- comment -%} Modules read Module 1 to Module 4, oldest first. {%- endcomment -%}
+  {%- assign module_posts = site.categories.modules | reverse %}
+  {%- if module_posts.size > 0 %}
+  <h2 class="post-list-heading">Modules</h2>
+  <ul class="post-list">
     {%- for post in module_posts %}
-    {% include post-card.html post=post %}
+    {% include post-item.html post=post %}
     {%- endfor %}
-  </div>
-</section>
-{%- endif %}
+  </ul>
+  {%- endif %}
+
+  <p class="rss-subscribe">subscribe <a href="{{ '/feed.xml' | relative_url }}">via RSS</a></p>
+</div>

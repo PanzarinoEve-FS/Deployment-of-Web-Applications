@@ -46,15 +46,15 @@
   }
 
   // ---- 2. All Posts search and filters -----------------------------------
-  // Each post card has data-category and data-search (lowercase title and
-  // text), set in _includes/post-card.html.
+  // Each post in the list has data-category and data-search (lowercase title and
+  // text), set in _includes/post-item.html.
 
   const filterForm = document.querySelector(".post-filter");
   if (!filterForm) return;
 
   const searchInput = filterForm.querySelector("#post-search");
   const categoryButtons = filterForm.querySelectorAll("[data-filter]");
-  const cards = document.querySelectorAll(".archive .post-card");
+  const cards = document.querySelectorAll(".archive .post-item");
   const months = document.querySelectorAll(".archive-month");
   const status = document.querySelector(".filter-status");
 
@@ -81,7 +81,7 @@
 
     // Hide a month heading when none of its posts are showing.
     months.forEach(function (month) {
-      month.hidden = !month.querySelector(".post-card:not([hidden])");
+      month.hidden = !month.querySelector(".post-item:not([hidden])");
     });
 
     categoryButtons.forEach(function (button) {
