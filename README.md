@@ -32,7 +32,7 @@ The Jekyll site is a blog with its own layouts, CSS and JavaScript, and no theme
 - **All Posts** (`/posts/`) lists every post, grouped by month, with a search box and Blog / Modules filters. The filters also work from the address, for example `/posts/?category=blog` or `/posts/?q=ruby`.
 - **Each post** uses `post.html`: category, date and reading time, then Previous / All posts / Next links to the posts around it in the same category.
 - **The home page** lists the blog posts, newest first, then Modules 1 to 4.
-- **The header** links Home, All Posts and About, and has a light/dark switch that remembers your choice. Without a saved choice, the site follows your system's setting.
+- **The header** links Home, All Posts and About, and has a light/dark switch that remembers your choice. The site is light, like its original look, until someone picks dark.
 
 ## Run the Next.js site locally
 
@@ -108,14 +108,30 @@ The repo's Pages source must be set to **GitHub Actions** (Settings â†’ Pages â†
 - `basePath` in `next.config.ts` is that path plus `/app`. The deploy workflow passes the path in `PAGES_BASE_PATH`, and the Jekyll build gets it the same way, so both sites follow a rename on their next deploy. Builds on your computer use the repo name written in `next.config.ts`, so update it there after a rename.
 - `next/link` adds the base path to links automatically, but `next/image` doesn't. For images in `public/`, start `src` with `process.env.BASE_PATH`, as `app/page.tsx` does.
 - A static export can't use Next.js features that need a server, such as cookies, redirects, Server Actions or image resizing. See [Unsupported features](https://nextjs.org/docs/app/guides/static-exports#unsupported-features) in the Next.js docs.
+
+
 - There's no `npm start`. `next start` runs a Next.js server, and this project builds static files only.
+
+
 - In Jekyll pages and templates, build links with `relative_url`, for example `{{ "/about/" | relative_url }}`, so they include the `/Deployment-of-Web-Applications` prefix. A hardcoded leading `/` breaks on GitHub Pages.
+
+
 - Don't give any Jekyll page the `/app/` path. The Next.js site is copied there.
+
+
 - The blog's title, menu and footer are set in `jekyll/_config.yml`. The menu is `nav`. The footer shows `author`, `student_number`, `email`, `school_lines`, `course_dates`, `github_username`, `github_username_heading`, `github_links`, `footer_lines` and `course_modules`. Each module's `url` sets where its footer link goes.
+
+
 - The blog's CSS is `jekyll/assets/css/style.css`, a plain look with the system font, blue links and grey details. The colors are custom properties at the top of the file, and the dark theme swaps their values. The layout is up to 1400px wide, and the footer is three equal columns that stack at 800px and narrower (80% wide, then 90% at 600px and narrower). Change the CSS there, not in `jekyll/_site/`, which every build rewrites.
+
+
 - Blog posts have `categories: blog` and live at `/posts/<title>/`. The modules are posts with `categories: modules`, dated by the week each module starts, and each one's `permalink` keeps it at `/module-1/` to `/module-4/`. `future: true` in `jekyll/_config.yml` shows posts dated after today.
+
+
 - The Jekyll build uses Ruby 4.0 and the exact gem versions in `jekyll/Gemfile.lock`. If you add or update a gem, commit the new `jekyll/Gemfile.lock`.
 - `node_modules/`, `.next/`, `out/`, `jekyll/_site/` and `.env*` files are listed in `.gitignore`, so they're never committed.
+
+
 - `AGENTS.md` comes from create-next-app, and `next dev` recreates it if it's deleted, so it stays committed.
 
 ## Changes from the create-next-app starter
@@ -123,10 +139,20 @@ The repo's Pages source must be set to **GitHub Actions** (Settings â†’ Pages â†
 The Next.js site began as the default `create-next-app` 16.4.6 starter. Changes since then:
 
 - `next.config.ts`: turned on static export, set the base path to `/Deployment-of-Web-Applications/app`, and turned off image optimization, which needs a server.
+
+
 - `next.config.ts`: turned off `cacheComponents` and `partialPrefetching`. The starter enables them, but they need a server and make a static export fail.
+
+
 - `app/page.tsx`: added the base path to the image paths so the images load on GitHub Pages.
+
+
 - `package.json`: removed the `start` script, which can't run with a static export.
+
+
 - `app/page.tsx` and `app/layout.tsx`: replaced the starter's placeholder heading, text, buttons and page title with this site's own content.
+
+
 - `eslint.config.mjs`: skips `jekyll/`, which has no JavaScript source.
 
 ## Start a new Jekyll site from scratch

@@ -7,16 +7,15 @@
   "use strict";
 
   // ---- 1. Light/dark theme ---------------------------------------------
-  // style.css follows the system setting unless <html> has data-theme.
-  // The choice is saved in localStorage, and an inline script in
+  // The site is light until someone picks dark here, whatever the system
+  // setting. The choice is saved in localStorage, and an inline script in
   // default.html applies it before the page draws.
 
   const root = document.documentElement;
   const themeToggle = document.querySelector(".theme-toggle");
-  const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
 
   function currentTheme() {
-    return root.dataset.theme || (systemDark.matches ? "dark" : "light");
+    return root.dataset.theme === "dark" ? "dark" : "light";
   }
 
   function updateThemeToggle() {
@@ -40,9 +39,6 @@
       }
       updateThemeToggle();
     });
-
-    // If no choice was saved, keep the button label in step with the system.
-    systemDark.addEventListener("change", updateThemeToggle);
   }
 
   // ---- 2. All Posts search and filters -----------------------------------

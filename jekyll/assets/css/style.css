@@ -3,9 +3,9 @@
    Site styles, written for this site (no theme). The look is deliberately
    plain: light page, system font, blue links and grey details.
 
-   Colors are custom properties on :root. The dark theme only swaps their
-   values: it follows the system setting unless the header switch picked
-   one, which main.js stores as data-theme on <html>.
+   Colors are custom properties on :root. The site is always light unless
+   someone picks dark with the header switch, which main.js stores as
+   data-theme="dark" on <html>; the dark theme only swaps the values.
    ========================================================================== */
 
 /* ---- Colors ------------------------------------------------------------ */
@@ -26,26 +26,6 @@
   --code-tag: #000080;
   --code-attr: #008080;
   color-scheme: light;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #181818;
-    --text: #e6e6e6;
-    --grey: #9a9a9a;
-    --grey-light: #333333;
-    --grey-dark: #c8c8c8;
-    --link: #6ea8ff;
-    --link-visited: #a3c4ff;
-    --on-link: #181818;
-    --code-bg: #23252f;
-    --code-comment: #8b8b8b;
-    --code-string: #ff7b72;
-    --code-name: #79c0ff;
-    --code-tag: #a5b4fc;
-    --code-attr: #56d4dd;
-    color-scheme: dark;
-  }
 }
 
 :root[data-theme="dark"] {
