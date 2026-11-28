@@ -1,6 +1,6 @@
 <header class="site-header">
   <div class="container header-inner">
-    <a class="site-title" href="{{ '/' | relative_url }}">{{ site.title | escape }}</a>
+    <a class="site-title" href="{{ '/' | relative_url }}"><img class="site-logo" src="{{ '/assets/image.png' | relative_url }}" alt="" width="30" height="30">{{ site.title | escape }}</a>
     <nav class="site-nav" aria-label="Main">
       {%- for item in site.nav %}
         {%- assign current = false %}

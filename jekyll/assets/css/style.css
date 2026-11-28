@@ -236,7 +236,11 @@ pre > code {
   column-gap: 20px;
 }
 
+/* The logo (assets/image.png) sits to the left of the site name. */
 .site-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   font-size: 26px;
   font-weight: 300;
   line-height: 54px;
@@ -246,6 +250,12 @@ pre > code {
 .site-title,
 .site-title:visited {
   color: var(--grey-dark);
+}
+
+.site-logo {
+  flex: none;
+  width: 30px;
+  height: 30px;
 }
 
 .site-nav {
@@ -294,6 +304,43 @@ pre > code {
 
 .post-list > li {
   margin-bottom: 30px;
+}
+
+/* Home page: Posts in three equal columns, Modules in four. */
+.post-grid,
+.module-grid {
+  display: grid;
+  column-gap: 30px;
+}
+
+.post-grid {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.module-grid {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+/* A thin vertical line, like "|", between the columns: drawn in the
+   middle of the 30px gap, before every item except the first in a row. */
+.post-grid > li,
+.module-grid > li {
+  position: relative;
+}
+
+.post-grid > li + li::before,
+.module-grid > li + li::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -16px; /* centers the 2px line in the 30px gap */
+  border-left: 2px solid var(--grey-light);
+}
+
+.post-grid > li:nth-child(3n + 1)::before,
+.module-grid > li:nth-child(4n + 1)::before {
+  content: none;
 }
 
 .post-meta {
@@ -477,8 +524,20 @@ pre > code {
 
 /* ---- Narrow screens ---------------------------------------------------- */
 
-/* 800px wide or narrower: footer columns stack, each 80% wide. */
+/* 800px wide or narrower: the home page grids and the footer columns
+   stack into one column; footer columns are 80% wide. */
 @media (max-width: 800px) {
+  .post-grid,
+  .module-grid {
+    grid-template-columns: 1fr;
+  }
+
+  /* One column: no lines between columns. */
+  .post-grid > li + li::before,
+  .module-grid > li + li::before {
+    content: none;
+  }
+
   .container {
     padding-right: 15px;
     padding-left: 15px;

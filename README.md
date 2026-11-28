@@ -22,6 +22,7 @@ A bare-bones static site built with [Next.js](https://nextjs.org) and served und
 | `jekyll/archive.html`          | The All Posts page, at `/posts/`                                  |
 | `jekyll/assets/css/style.css`  | The blog's CSS, with light and dark themes                        |
 | `jekyll/assets/js/main.js`     | The theme switch and the All Posts search and filters             |
+| `jekyll/assets/image.png`      | The logo in the header, also used as the favicon                  |
 | `jekyll/_config.yml`           | Blog settings: title, menu, footer content, post addresses        |
 | `.github/workflows/deploy.yml` | Builds both sites and deploys them to GitHub Pages on every push  |
 

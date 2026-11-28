@@ -11,7 +11,7 @@ layout: default
   {%- assign blog_posts = site.categories.blog %}
   {%- if blog_posts %}
   <h2 class="post-list-heading">Posts</h2>
-  <ul class="post-list">
+  <ul class="post-list post-grid">
     {%- for post in blog_posts %}
     {% include post-item.html post=post %}
     {%- endfor %}
@@ -22,7 +22,7 @@ layout: default
   {%- assign module_posts = site.categories.modules | reverse %}
   {%- if module_posts.size > 0 %}
   <h2 class="post-list-heading">Modules</h2>
-  <ul class="post-list">
+  <ul class="post-list module-grid">
     {%- for post in module_posts %}
     {% include post-item.html post=post %}
     {%- endfor %}

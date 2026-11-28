@@ -13,7 +13,7 @@ ERROR:  While executing gem ... (Gem::FilePermissionError)
 
 ## What was going on
 
-macOS ships with its own copy of Ruby, but it's version 2.6, and it belongs to the operating system. Its gem folder is owned by the administrator account, so I couldn't install anything into it. Even if I could, Jekyll 4 needs a newer Ruby than 2.6.
+macOS ships with its own copy of Ruby, but it's version 2.6, and it belongs to the operating system. Its gem folder is owned by the administrator account, so I couldn't install anything into it.
 
 The quick fix people suggest online is `sudo gem install`, which forces the install with admin rights. I learned that's a bad idea, because it changes files macOS itself depends on.
 
