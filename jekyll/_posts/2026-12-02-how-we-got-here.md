@@ -1,5 +1,5 @@
 ---
-title: "Discussion: Worse Is Better"
+title: "2.7 Discussion: How We Got Here"
 date: 2026-12-02 12:00:00 -0500
 categories: blog
 ---

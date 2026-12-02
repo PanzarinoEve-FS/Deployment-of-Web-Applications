@@ -7,5 +7,5 @@ permalink: /module-2/
 
 Work for Module 2 of Deployment of Web Applications:
 
-- [Discussion: Worse Is Better]({{ "/posts/worse-is-better/" | relative_url }}): my discussion post
+- [2.7 Discussion: How We Got Here]({{ "/posts/how-we-got-here/" | relative_url }}): my discussion post
 - [2.9 Assignment: CRUD API Deployment](https://deployment-of-web-applications-5bcb18db45cd.herokuapp.com/): my MERN app on Heroku
