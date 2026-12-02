@@ -369,6 +369,20 @@ pre > code {
   margin-bottom: 30px;
 }
 
+/* Screenshots in a post get a thin border, so a white image doesn't
+   blend into the page. */
+.post-content img {
+  border: 1px solid var(--grey-light);
+  border-radius: 4px;
+}
+
+/* The caption under an image: the paragraph right after it, marked
+   {: .caption} in the Markdown. */
+.post-content .caption {
+  color: var(--grey);
+  font-size: 14px;
+}
+
 .post-content h2 {
   font-size: 32px;
 }

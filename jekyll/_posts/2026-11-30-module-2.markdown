@@ -7,5 +7,6 @@ permalink: /module-2/
 
 Work for Module 2 of Deployment of Web Applications:
 
+- [2.6 Exercise: Deploying an API to Heroku and MongoDB Atlas]({{ "/posts/deploying-an-api-to-heroku-and-mongodb-atlas/" | relative_url }}): my article
 - [2.7 Discussion: How We Got Here]({{ "/posts/how-we-got-here/" | relative_url }}): my discussion post
 - [2.9 Assignment: CRUD API Deployment](https://deployment-of-web-applications-5bcb18db45cd.herokuapp.com/): my MERN app on Heroku
