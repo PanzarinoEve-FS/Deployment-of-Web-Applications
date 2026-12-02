@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{baseUrl}}/users/{{otherUserId}}"
+method: PUT
+headers:
+  Content-Type: application/json
+  Authorization: Bearer {{token}}
+body:
+  type: json
+  content: |-
+    {
+      "lname": "Nobody"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 403", () => pm.response.to.have.status(403));
+      pm.test("Message says it's not your account", () => {
+          pm.expect(pm.response.json().message).to.eql("You can only change your own account");
+      });
+    language: text/javascript
+order: 7600

@@ -1,0 +1,264 @@
+@baseUrl = http://localhost:3000/api
+
+# Every API route, for the REST Client extension in VS Code.
+# Start the server with `npm run dev`, then click "Send Request" over each one, from top to bottom.
+# The requests further down use the responses of the ones above them (# @name),
+# like the new user's token and the new pallette's _id.
+# {{$timestamp}} makes a new username and pallette name each time, so the file can run again.
+
+
+### Service is up
+GET {{baseUrl}}
+
+
+############ Users and logging in
+
+### Create a user (sign up)
+# @name createUser
+POST {{baseUrl}}/users
+Content-Type: application/json
+
+{
+    "fname": "Ada",
+    "lname": "Lovelace",
+    "email": "ada{{$timestamp}}@example.com",
+    "username": "ada{{$timestamp}}",
+    "password": "password123"
+}
+
+### Get all users (never with their passwords)
+GET {{baseUrl}}/users
+
+### Get the new user by ID
+GET {{baseUrl}}/users/{{createUser.response.body.$.data.id}}
+
+### Log in with the username (or the email) and the password. The response has the token.
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+    "username": "{{createUser.response.body.$.data.username}}",
+    "password": "password123"
+}
+
+### My profile (needs the token from the login)
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{login.response.body.$.token}}
+
+### Update my own account. Only the fields sent change.
+PUT {{baseUrl}}/users/{{login.response.body.$.data.id}}
+Authorization: Bearer {{login.response.body.$.token}}
+Content-Type: application/json
+
+{
+    "lname": "King"
+}
+
+### Delete my own account. Its token stops working right away.
+DELETE {{baseUrl}}/users/{{login.response.body.$.data.id}}
+Authorization: Bearer {{login.response.body.$.token}}
+
+
+############ Books (kept in memory, so they reset when the server restarts)
+
+### Get all books
+GET {{baseUrl}}/books
+
+### Get a book by ID
+GET {{baseUrl}}/books/4
+
+### Create a book
+# @name createBook
+POST {{baseUrl}}/books
+Content-Type: application/json
+
+{
+    "bookname": "dune",
+    "author": "Frank Herbert"
+}
+
+### Update the new book
+PUT {{baseUrl}}/books/{{createBook.response.body.$.data.bookId}}
+Content-Type: application/json
+
+{
+    "bookname": "dune messiah",
+    "author": "Frank Herbert"
+}
+
+### Delete the new book
+DELETE {{baseUrl}}/books/{{createBook.response.body.$.data.bookId}}
+
+
+############ Pallettes
+
+### Create a pallette. NumberofColors is counted from hexcodes, so it's 2.
+# @name createPallette
+POST {{baseUrl}}/pallettes
+Content-Type: application/json
+
+{
+    "name": "Sunset {{$timestamp}}",
+    "Description": "Warm sunset colors",
+    "colorTypes": "red, orange",
+    "hexcodes": ["#ff4500", "#ffa500"]
+}
+
+### Get all pallettes: 10 at a time, sorted by name
+GET {{baseUrl}}/pallettes
+
+### Filter with query operators: 2 or more hex codes, but fewer than 15
+GET {{baseUrl}}/pallettes?NumberofColors[gte]=2&NumberofColors[lt]=15
+
+### ne leaves out a value: every pallette that doesn't have 15 hex codes
+GET {{baseUrl}}/pallettes?NumberofColors[ne]=15
+
+### Sort: the most hex codes first, then by name
+GET {{baseUrl}}/pallettes?sort=-NumberofColors,name
+
+### Select: only show the name and NumberofColors
+GET {{baseUrl}}/pallettes?select=name,NumberofColors
+
+### Select with a - leaves fields out
+GET {{baseUrl}}/pallettes?select=-hexcodes,-Description
+
+### Skip and limit: skip the first 2, then show 3
+GET {{baseUrl}}/pallettes?sort=name&skip=2&limit=3&select=name
+
+### Each step runs in the order it's written: sort, then limit is the 3 with the most hex codes...
+GET {{baseUrl}}/pallettes?sort=-NumberofColors&limit=3&select=name,NumberofColors
+
+### ...and limit, then sort is the first 3, sorted
+GET {{baseUrl}}/pallettes?limit=3&sort=-NumberofColors&select=name,NumberofColors
+
+### Page 2, 3 to a page. "pagination" has links to the pages before and after.
+GET {{baseUrl}}/pallettes?page=2&limit=3&select=name
+
+
+############ Colors
+
+### Create a color for the new pallette ("pallette" is its _id)
+# @name createColor
+POST {{baseUrl}}/colors
+Content-Type: application/json
+
+{
+    "name": "Sunset Red",
+    "colorType": ["red", "orange"],
+    "hexcode": "#ff4500",
+    "opacity": 80,
+    "pallette": "{{createPallette.response.body.$.data._id}}"
+}
+
+### Get all colors with filters: the new pallette's colors that are at least 50 opacity, most solid first
+GET {{baseUrl}}/colors?pallette={{createPallette.response.body.$.data._id}}&opacity[gte]=50&sort=-opacity&select=name,hexcode,opacity
+
+### colorType[in] finds colors with either type
+GET {{baseUrl}}/colors?colorType[in]=red,orange&select=name,colorType&limit=5
+
+### Get the new color by ID, with its pallette
+GET {{baseUrl}}/colors/{{createColor.response.body.$.data._id}}
+
+### Update the color. Only the fields sent change.
+PUT {{baseUrl}}/colors/{{createColor.response.body.$.data._id}}
+Content-Type: application/json
+
+{
+    "hexcode": "#ff6347",
+    "opacity": 50
+}
+
+### Get the new pallette by ID, with its colors
+GET {{baseUrl}}/pallettes/{{createPallette.response.body.$.data._id}}
+
+### Update the pallette. New hexcodes change NumberofColors to match, so it's 3.
+PUT {{baseUrl}}/pallettes/{{createPallette.response.body.$.data._id}}
+Content-Type: application/json
+
+{
+    "Description": "Warm colors from a summer sunset",
+    "hexcodes": ["#ff4500", "#ffa500", "#ff6347"]
+}
+
+### Delete the color
+DELETE {{baseUrl}}/colors/{{createColor.response.body.$.data._id}}
+
+### Delete the pallette (and any colors it still has)
+DELETE {{baseUrl}}/pallettes/{{createPallette.response.body.$.data._id}}
+
+
+############ Geo data (Open-Meteo)
+
+### Live weather in Orlando from the Open-Meteo API. "data" is ready to save.
+# @name liveGeo
+GET {{baseUrl}}/geo-data?lat=28.5383&lon=-81.3792&name=Orlando
+
+### Save the live data from the lookup above
+# @name saveGeo
+POST {{baseUrl}}/geo-data
+Content-Type: application/json
+
+{
+    "name": "Orlando",
+    "latitude": {{liveGeo.response.body.$.data.latitude}},
+    "longitude": {{liveGeo.response.body.$.data.longitude}},
+    "elevation": {{liveGeo.response.body.$.data.elevation}},
+    "timezone": "{{liveGeo.response.body.$.data.timezone}}",
+    "temperature": {{liveGeo.response.body.$.data.temperature}},
+    "humidity": {{liveGeo.response.body.$.data.humidity}},
+    "windSpeed": {{liveGeo.response.body.$.data.windSpeed}},
+    "weatherCode": {{liveGeo.response.body.$.data.weatherCode}},
+    "conditions": "{{liveGeo.response.body.$.data.conditions}}",
+    "observedAt": "{{liveGeo.response.body.$.data.observedAt}}"
+}
+
+### Get the saved geo data from the last day, newest first
+GET {{baseUrl}}/geo-data?observedAt[gte]={{$datetime iso8601 -1 d}}&sort=-observedAt
+
+### Get the saved geo data by ID
+GET {{baseUrl}}/geo-data/{{saveGeo.response.body.$.id}}
+
+
+############ Errors
+
+### Not a MongoDB ID (400)
+GET {{baseUrl}}/pallettes/not-an-id
+
+### No pallette has this ID (404)
+GET {{baseUrl}}/pallettes/000000000000000000000000
+
+### The body breaks the schema rules (400). Each field's message is under "errors".
+POST {{baseUrl}}/pallettes
+Content-Type: application/json
+
+{
+    "name": "A",
+    "Description": "",
+    "colorTypes": "red",
+    "hexcodes": ["not a hex code"]
+}
+
+### Not a color type, and an opacity over 100 (400)
+POST {{baseUrl}}/colors
+Content-Type: application/json
+
+{
+    "name": "Pink",
+    "colorType": ["pink"],
+    "hexcode": "#ffc0cb",
+    "opacity": 150,
+    "pallette": "000000000000000000000000"
+}
+
+### No login token (401). The WWW-Authenticate header says to send a Bearer token.
+GET {{baseUrl}}/auth/me
+
+### A user ID has to be a whole number (400)
+GET {{baseUrl}}/users/abc
+
+### Not a query operator (400)
+GET {{baseUrl}}/colors?opacity[between]=10
+
+### Not a route (404)
+GET {{baseUrl}}/nope

@@ -15,6 +15,8 @@ const eslintConfig = defineConfig([
     // The Jekyll site has no JavaScript source, and its build output in
     // jekyll/_site/ includes a copy of this site's compiled JavaScript.
     "jekyll/**",
+    // The Module 2 MERN app is its own project with its own ESLint config.
+    "CRUDAPI/**",
   ]),
 ]);
 

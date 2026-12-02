@@ -1,0 +1,1644 @@
+/* Barebones styles for the client: black text and black lines on a white background.
+   There are no greys and no dark mode. The only colors are for the HTTP methods and
+   statuses, errors, the server dot, the color swatches and the logo.
+   Every component is placed with CSS grid. Flex is only used to wrap short rows of
+   chips, tags and buttons. */
+
+/* Fonts: New Caledonia for the text, and Twentieth Century for headings, the
+   navbar, buttons and labels. A computer without them uses the next font in the
+   list, like Georgia, or Futura (Twentieth Century was made to look like it). */
+:root {
+  --font-text: 'New Caledonia LT Std', 'New Caledonia', Caledonia, Georgia, 'Times New Roman', serif;
+  --font-ui: 'Twentieth Century', 'Twentieth Century MT', 'Twentieth Century Std', 'Tw Cen MT', 'Tw Cen MT Std', Futura,
+    'Century Gothic', 'Avenir Next', sans-serif;
+  --font-code: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  --ink: #000000;
+  --paper: #ffffff;
+  --ok: #1d6f39;
+  --warn: #8a5300;
+  --bad: #b3261e;
+  --put: #1d4ed8;
+
+  color-scheme: light;
+}
+
+/* The basics */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-text);
+  font-size: 1.0625rem;
+  line-height: 1.55;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+h1 {
+  font-size: 2rem;
+}
+
+h2 {
+  font-size: 1.25rem;
+}
+
+h3 {
+  font-size: 1.05rem;
+}
+
+h4 {
+  font-size: 0.95rem;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--ink);
+  text-underline-offset: 0.15em;
+}
+
+code,
+pre {
+  font-family: var(--font-code);
+  font-size: 0.88em;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button,
+select,
+label,
+legend,
+summary {
+  font-family: var(--font-ui);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* A hint inside a bold label or legend, like "pick 1 or 2", is lighter instead of grey. */
+:is(label, legend, .body-editor-bar) .muted {
+  font-weight: 400;
+}
+
+/* Hidden on screen, but screen readers still read it. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* The app: the navbar on top, and the page under it.
+   minmax(0, 1fr) lets a column get narrower than its widest content, so a long
+   line (like the JSON view) scrolls in its own box instead of the whole page. */
+.app {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  min-height: 100vh;
+}
+
+.navbar {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas: 'brand links end';
+  align-items: center;
+  gap: 0.75rem 2rem;
+  padding: 0.85rem 1.5rem;
+  border-bottom: 1px solid var(--ink);
+  font-family: var(--font-ui);
+}
+
+.brand {
+  grid-area: brand;
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-self: start;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--ink);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+/* The logo (components/Logo.jsx) */
+.logo {
+  display: block;
+}
+
+.nav-links {
+  grid-area: links;
+  display: grid;
+  grid-auto-flow: column;
+  justify-content: start;
+  gap: 1.5rem;
+}
+
+.nav-links a {
+  padding: 0.15rem 0;
+  border-bottom: 2px solid transparent;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.nav-links a:hover,
+.nav-links a.active {
+  border-bottom-color: var(--ink);
+}
+
+.nav-end {
+  grid-area: end;
+  display: grid;
+  grid-auto-flow: column;
+  align-items: center;
+  gap: 1rem;
+  white-space: nowrap;
+}
+
+.nav-user {
+  font-size: 0.9rem;
+}
+
+.server-status {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--font-code);
+  font-size: 0.8rem;
+}
+
+/* An empty square while it checks, green when the server is up, red when it's down. */
+.server-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border: 1px solid var(--ink);
+}
+
+.server-online .server-dot {
+  border-color: var(--ok);
+  background: var(--ok);
+}
+
+.server-offline .server-dot {
+  border-color: var(--bad);
+  background: var(--bad);
+}
+
+/* Pages */
+.main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  padding: 2rem 1.5rem 4rem;
+}
+
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 1.5rem;
+  justify-self: center;
+  width: 100%;
+  max-width: 80vw;
+}
+
+.page-narrow {
+  max-width: 34rem;
+}
+
+/* A lone button on a page (Not Found, Try again) keeps its own width. */
+.page > .button {
+  justify-self: start;
+}
+
+.page-header {
+  display: grid;
+  gap: 0.4rem;
+}
+
+/* Boxes: every panel is a one-column grid with a thin black border. */
+.request-panel,
+.response-panel,
+.history,
+.form-card,
+.auth-card,
+.profile-card,
+.info-box {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 0.9rem;
+  min-width: 0;
+  padding: 1.25rem;
+  border: 1px solid var(--ink);
+}
+
+/* The Search page:
+   header
+   request
+   results | history */
+.search-page {
+  grid-template-areas:
+    'header'
+    'request'
+    'layout';
+}
+
+.search-page > .page-header {
+  grid-area: header;
+}
+
+.search-page > .request-panel {
+  grid-area: request;
+}
+
+/* The response and the history, side by side. Its own grid, like .collection-layout.
+   The rows are max-content because with auto rows Safari kept the old row height
+   after the window got narrower, so the results spilled out of the page. */
+.search-layout {
+  grid-area: layout;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 17rem;
+  grid-template-areas: 'results history';
+  grid-auto-rows: max-content;
+  align-items: start;
+  gap: 1.5rem;
+}
+
+.search-layout > .response-panel {
+  grid-area: results;
+}
+
+.search-layout > .history {
+  grid-area: history;
+}
+
+/* Search Pallettes and Search Colors:
+   tabs
+   header
+   main | side */
+.collection-page {
+  grid-template-areas:
+    'tabs'
+    'header'
+    'layout';
+}
+
+.collection-page > .tabs {
+  grid-area: tabs;
+}
+
+.collection-page > .page-header {
+  grid-area: header;
+}
+
+/* The list and the Create form, side by side. */
+.collection-layout {
+  grid-area: layout;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 22rem;
+  grid-template-areas: 'main side';
+  align-items: start;
+  gap: 1.5rem;
+}
+
+/* max-content rows for the same Safari bug as .search-layout. */
+.collection-main {
+  grid-area: main;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: max-content;
+  gap: 1rem;
+  min-width: 0;
+}
+
+/* The Create form stays in view while the list scrolls, and scrolls on its own when it's taller than the screen. */
+.collection-side,
+.history {
+  position: sticky;
+  top: 1rem;
+  max-height: calc(100vh - 2rem);
+  overflow: auto;
+}
+
+.collection-side {
+  grid-area: side;
+}
+
+.tabs {
+  display: grid;
+  grid-auto-flow: column;
+  justify-content: start;
+  gap: 1.75rem;
+  border-bottom: 1px solid var(--ink);
+  font-family: var(--font-ui);
+}
+
+.tabs a {
+  margin-bottom: -1px;
+  padding: 0.4rem 0;
+  border-bottom: 3px solid transparent;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.tabs a:hover,
+.tabs a.active {
+  border-bottom-color: var(--ink);
+}
+
+/* Buttons: black lines, and a hover turns them solid black. */
+.button {
+  display: inline-grid;
+  grid-auto-flow: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button:hover:not(:disabled) {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* The main button is solid black, and turns white on a hover. */
+.button-primary {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.button-primary:hover:not(:disabled) {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.button-danger {
+  border-color: var(--bad);
+  color: var(--bad);
+}
+
+.button-danger:hover:not(:disabled) {
+  background: var(--bad);
+  color: var(--paper);
+}
+
+.button-small {
+  padding: 0.25rem 0.7rem;
+  font-size: 0.85rem;
+}
+
+.button-wide {
+  width: 100%;
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.link-button {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+}
+
+.link-button:hover:not(:disabled) {
+  text-decoration-thickness: 2px;
+}
+
+.link-button:disabled {
+  opacity: 0.5;
+  text-decoration: none;
+  cursor: not-allowed;
+}
+
+.chip,
+.example-select {
+  padding: 0.2rem 0.65rem;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  font-family: var(--font-ui);
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.chip:hover:not(:disabled) {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.chip:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.icon-button {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.icon-button:hover:not(:disabled) {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.icon-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.icon-button-danger {
+  border-color: var(--bad);
+  color: var(--bad);
+}
+
+.icon-button-danger:hover:not(:disabled) {
+  background: var(--bad);
+  color: var(--paper);
+}
+
+/* Messages */
+.alert {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--ink);
+  border-left: 4px solid var(--ink);
+}
+
+.alert-success {
+  border-left-color: var(--ok);
+}
+
+.alert-error {
+  border-left-color: var(--bad);
+}
+
+.alert-text {
+  display: grid;
+  gap: 0.3rem;
+  overflow-wrap: anywhere;
+}
+
+.alert-title {
+  font-family: var(--font-ui);
+}
+
+.alert-close {
+  padding: 0 0.25rem;
+  border: 0;
+  background: none;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.loading-screen {
+  display: grid;
+  place-items: center;
+  gap: 0.75rem;
+  padding: 3rem 1rem;
+}
+
+.spinner {
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 2px solid var(--ink);
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+
+.spinner-small {
+  display: inline-block;
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 3s;
+  }
+}
+
+.empty-state {
+  padding: 2rem 0;
+  text-align: center;
+}
+
+/* Forms: a form is a grid of fields, and a field is a grid of its label, input and message. */
+.auth-card form,
+.profile-form,
+.entity-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.form-field {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.form-field > label,
+.entity-form legend {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+/* Only the field's own input. Checkboxes and color pickers inside a fieldset keep their size. */
+.form-field > input,
+.form-field > textarea,
+.form-field > select,
+.hex-input input[type='text'] {
+  width: 100%;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+}
+
+.form-field > textarea {
+  resize: vertical;
+}
+
+.form-field.has-error > input,
+.form-field.has-error > textarea,
+.form-field.has-error > select,
+.form-field.has-error .hex-input input[type='text'] {
+  border-color: var(--bad);
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.field-error,
+.field-hint {
+  font-size: 0.88rem;
+}
+
+.field-error {
+  color: var(--bad);
+}
+
+.field-warning {
+  color: var(--warn);
+}
+
+.auth-switch,
+.demo-hint {
+  text-align: center;
+}
+
+.demo-hint {
+  font-size: 0.9rem;
+}
+
+/* Profile */
+.profile-top {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem;
+}
+
+.info-box ul {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-ui);
+  font-weight: 700;
+}
+
+.avatar-large {
+  width: 3.5rem;
+  height: 3.5rem;
+  font-size: 1.25rem;
+}
+
+/* The search bar: method | {localhost}:{port}/ and the path | Send */
+.quick-queries {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.5rem;
+}
+
+.quick-label {
+  color: var(--ok);
+  font-family: var(--font-code);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.request-bar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'method url send';
+  border: 1px solid var(--ink);
+}
+
+.method-select {
+  grid-area: method;
+  padding: 0 0.75rem;
+  border: 0;
+  border-right: 1px solid var(--ink);
+  background: var(--paper);
+  font-family: var(--font-code);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.url-field {
+  grid-area: url;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  min-width: 0;
+}
+
+.url-base {
+  padding-left: 0.75rem;
+  font-family: var(--font-code);
+  white-space: nowrap;
+}
+
+.url-field input {
+  min-width: 0;
+  padding: 0.7rem 0.75rem 0.7rem 0;
+  border: 0;
+  background: none;
+  font-family: var(--font-code);
+  font-weight: 700;
+}
+
+.url-field input:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
+.request-bar .send-button {
+  grid-area: send;
+  min-width: 6.5rem;
+  border: 0;
+  border-left: 1px solid var(--ink);
+}
+
+.bar-message {
+  font-size: 0.88rem;
+}
+
+.method-get {
+  color: var(--ok);
+}
+
+.method-post {
+  color: var(--warn);
+}
+
+.method-put {
+  color: var(--put);
+}
+
+.method-delete {
+  color: var(--bad);
+}
+
+.method-tag {
+  font-family: var(--font-code);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+/* The body box for POST and PUT */
+.body-editor {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.body-editor-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0.5rem;
+  font-family: var(--font-ui);
+}
+
+.body-editor-buttons {
+  display: grid;
+  grid-auto-flow: column;
+  gap: 1rem;
+}
+
+.body-input {
+  width: 100%;
+  padding: 0.7rem;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  font-family: var(--font-code);
+  font-size: 0.88rem;
+  resize: vertical;
+}
+
+/* The Examples menu */
+.examples-menu {
+  position: relative;
+}
+
+.examples-menu summary {
+  list-style: none;
+}
+
+.examples-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.examples-menu summary::after {
+  content: ' ▾';
+}
+
+.examples-menu ul {
+  position: absolute;
+  z-index: 10;
+  left: 0;
+  display: grid;
+  min-width: 18rem;
+  margin: 0.3rem 0 0;
+  padding: 0.3rem;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  list-style: none;
+}
+
+.examples-menu ul button {
+  width: 100%;
+  padding: 0.35rem 0.5rem;
+  border: 0;
+  background: none;
+  font-size: 0.9rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.examples-menu ul button:hover:not(:disabled) {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/* The response: status | Cards or JSON, then the results */
+.response-panel {
+  min-height: 12rem;
+}
+
+.response-panel.is-loading :is(.card-grid, .json-view, .entity-list) {
+  opacity: 0.5;
+}
+
+.response-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.response-meta,
+.request-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.9rem;
+  font-size: 0.88rem;
+}
+
+.request-status-path {
+  overflow-wrap: anywhere;
+}
+
+/* The status shows in its color: green for 2xx, orange for 4xx, red for 5xx. */
+.status-pill {
+  padding: 0.05rem 0.45rem;
+  border: 1px solid currentColor;
+  font-family: var(--font-code);
+  font-weight: 700;
+}
+
+.status-2xx {
+  color: var(--ok);
+}
+
+.status-3xx,
+.status-4xx {
+  color: var(--warn);
+}
+
+.status-5xx,
+.status-none {
+  color: var(--bad);
+}
+
+.view-toggle {
+  display: grid;
+  grid-auto-flow: column;
+  border: 1px solid var(--ink);
+}
+
+.view-toggle button {
+  padding: 0.25rem 0.85rem;
+  border: 0;
+  background: var(--paper);
+  cursor: pointer;
+}
+
+.view-toggle button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.response-request {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.response-message {
+  font-family: var(--font-ui);
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+}
+
+.response-message.is-error {
+  color: var(--bad);
+}
+
+.result-summary {
+  font-size: 0.9rem;
+}
+
+/* A fieldset that only groups buttons, so they can all be turned off at once. */
+.plain-fieldset {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.9rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.error-details {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.9rem;
+  border: 1px solid var(--ink);
+  border-left: 4px solid var(--bad);
+}
+
+.error-details ul,
+.error-list {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+
+.json-view {
+  min-width: 0;
+  max-height: 36rem;
+  margin: 0;
+  padding: 1rem;
+  overflow: auto;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  font-size: 0.82rem;
+}
+
+/* Cards: a grid of cards, and each card is header | details | buttons. */
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card-grid > li {
+  display: grid;
+}
+
+.card {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--ink);
+}
+
+.card-header {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.card-kind-row {
+  display: grid;
+  grid-auto-flow: column;
+  justify-content: start;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.card-kind {
+  font-family: var(--font-ui);
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.badge {
+  padding: 0 0.35rem;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-ui);
+  font-size: 0.7rem;
+}
+
+.card-title {
+  overflow-wrap: anywhere;
+}
+
+.card-subtitle {
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.card-body {
+  display: grid;
+  align-content: start;
+  gap: 0.6rem;
+}
+
+.card-section {
+  display: grid;
+  gap: 0.4rem;
+}
+
+/* The buttons always go in the last row, so they line up across a row of cards. */
+.card-buttons {
+  grid-row: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-self: end;
+  gap: 0.35rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--ink);
+}
+
+.card-button {
+  padding: 0.15rem 0.55rem;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 0.85rem;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.card-button:hover:not(:disabled) {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.card-button-danger {
+  border-color: var(--bad);
+  color: var(--bad);
+}
+
+.card-button-danger:hover:not(:disabled) {
+  background: var(--bad);
+  color: var(--paper);
+}
+
+/* Label and value pairs line up in two columns. */
+.facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.2rem 1rem;
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.fact {
+  display: contents;
+}
+
+.fact dt {
+  font-family: var(--font-ui);
+}
+
+.fact dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tag {
+  padding: 0 0.45rem;
+  border: 1px solid var(--ink);
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+}
+
+.big-number {
+  font-family: var(--font-ui);
+  font-size: 2rem;
+}
+
+.user-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0.75rem;
+}
+
+.color-list {
+  display: grid;
+  gap: 0.3rem;
+  max-height: 14rem;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  font-size: 0.9rem;
+  list-style: none;
+}
+
+.color-list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Swatches: a checkerboard behind the color shows its opacity. */
+.swatch {
+  position: relative;
+  display: inline-block;
+  width: 1.125rem;
+  height: 1.125rem;
+  overflow: hidden;
+  border: 1px solid var(--ink);
+  background-color: #ffffff;
+  background-image: conic-gradient(#d0d4da 25%, #ffffff 0 50%, #d0d4da 0 75%, #ffffff 0);
+  background-size: 8px 8px;
+}
+
+.swatch-medium {
+  width: 3rem;
+  height: 3rem;
+  background-size: 12px 12px;
+}
+
+.swatch-large {
+  display: block;
+  width: 100%;
+  height: 4.5rem;
+  background-size: 16px 16px;
+}
+
+.swatch-color {
+  position: absolute;
+  inset: 0;
+}
+
+.swatch-invalid {
+  background-image: repeating-linear-gradient(45deg, var(--ink) 0 1px, transparent 1px 6px);
+}
+
+.swatch-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 1.125rem);
+  gap: 3px;
+}
+
+.swatch-strip > .muted {
+  grid-column: span 3;
+  font-size: 0.8rem;
+}
+
+/* Page buttons */
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.pagination button {
+  min-width: 2.2rem;
+  padding: 0.25rem 0.55rem;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  cursor: pointer;
+}
+
+.pagination button:hover:not(:disabled) {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.pagination button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.pagination button.is-current {
+  background: var(--ink);
+  color: var(--paper);
+  opacity: 1;
+}
+
+.pagination-label {
+  margin-left: 0.5rem;
+  font-size: 0.9rem;
+}
+
+/* History: method | path | status */
+.history-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+}
+
+.history-list {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history-item {
+  display: grid;
+  grid-template-columns: 3.75rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.4rem;
+  width: 100%;
+  padding: 0.3rem 0.35rem;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.history-item:hover .history-path {
+  text-decoration: underline;
+}
+
+.history-path {
+  overflow: hidden;
+  font-family: var(--font-code);
+  font-size: 0.8rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.history-status {
+  font-family: var(--font-code);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+/* The Pallettes and Colors lists: swatch | name and details | Edit and ×,
+   with the edit form under them across the whole row. */
+.entity-list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list-item {
+  display: grid;
+  border: 1px solid var(--ink);
+}
+
+/* The item being edited gets a double-thick line. */
+.list-item.is-editing {
+  outline: 1px solid var(--ink);
+}
+
+.list-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'visual text actions';
+  align-items: start;
+  gap: 1rem;
+  padding: 0.85rem 1rem;
+}
+
+/* A pallette has no swatch on the left. */
+.list-row:not(:has(> .list-visual)) {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'text actions';
+}
+
+.list-visual {
+  grid-area: visual;
+}
+
+.list-text {
+  grid-area: text;
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.list-actions {
+  grid-area: actions;
+  display: grid;
+  grid-auto-flow: column;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.list-title {
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+}
+
+.list-subtitle {
+  overflow-wrap: anywhere;
+}
+
+.list-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1rem;
+  font-size: 0.88rem;
+}
+
+.list-id {
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+/* When a pallette, color or account was made: small and slanted, so it stays out of the way. */
+.created-date {
+  font-size: 0.75rem;
+  font-style: italic;
+}
+
+.list-edit {
+  padding: 1rem;
+  border-top: 1px dashed var(--ink);
+}
+
+/* The pallette and color forms */
+.entity-form fieldset {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.entity-form legend {
+  margin-bottom: 0.35rem;
+  padding: 0;
+}
+
+/* The 10 color types, as many to a row as fit. A picked one is solid black. */
+.type-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.25rem, 1fr));
+  gap: 0.35rem;
+}
+
+.type-chip {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--ink);
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.type-chip input {
+  margin: 0;
+}
+
+.type-chip.is-picked {
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 600;
+}
+
+.type-chip:has(input:disabled) {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.type-dot {
+  width: 0.65rem;
+  height: 0.65rem;
+  border: 1px solid var(--ink);
+}
+
+.type-chip.is-picked .type-dot {
+  border-color: var(--paper);
+}
+
+/* Hex codes: picker | text | ×, as many to a row as fit. */
+.hexcode-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hexcode-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.hexcode-row input[type='text'] {
+  min-width: 0;
+  padding: 0.3rem 0.4rem;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  font-family: var(--font-code);
+  font-size: 0.85rem;
+}
+
+.hexcode-row input[aria-invalid='true'] {
+  border-color: var(--bad);
+}
+
+.entity-form input[type='color'] {
+  width: 2.2rem;
+  height: 2.2rem;
+  padding: 0.1rem;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  cursor: pointer;
+}
+
+.hex-input {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.4rem;
+}
+
+.hex-input input[type='text'] {
+  font-family: var(--font-code);
+}
+
+.opacity-slider {
+  width: 100%;
+  accent-color: var(--ink);
+}
+
+/* "+ Add a hex code" stays its own size, at the start of the line. */
+.form-field > .link-button {
+  justify-self: start;
+}
+
+/* Below 1024px (tablets and phones): the page is at most 95vw wide and centered,
+   so there's 2.5vw of space on each side, and the navbar lines up with it.
+   min(..., 100%) keeps it inside the window when a scrollbar takes up room. */
+@media (max-width: 1023.98px) {
+  .main {
+    padding-inline: 0;
+  }
+
+  .page {
+    max-width: min(95vw, 100%);
+  }
+
+  .page-narrow {
+    max-width: min(34rem, 95vw, 100%);
+  }
+
+  /* The navbar doesn't fit in one row here, so the brand and your account go on
+     top, and the links under them. */
+  .navbar {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      'brand end'
+      'links links';
+    padding-inline: 2.5vw;
+  }
+
+  .nav-end {
+    justify-self: end;
+  }
+}
+
+/* Narrower screens: the side columns go under the main one. */
+@media (max-width: 960px) {
+  .collection-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'main'
+      'side';
+  }
+
+  .collection-side {
+    position: static;
+    max-height: none;
+  }
+}
+
+@media (max-width: 860px) {
+  .search-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'results'
+      'history';
+  }
+
+  .history {
+    position: static;
+    max-height: none;
+  }
+}
+
+/* Phones: the navbar stacks, and the search bar puts the address on its own line. */
+@media (max-width: 640px) {
+  /* Only the top and bottom spacing changes here. The sides come from the 95vw rule above. */
+  .navbar {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'brand'
+      'links'
+      'end';
+    padding-block: 0.75rem;
+  }
+
+  .nav-end {
+    justify-self: start;
+    justify-content: start;
+  }
+
+  .main {
+    padding-top: 1.25rem;
+    padding-bottom: 3rem;
+  }
+
+  .form-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .request-bar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'method send'
+      'url    url';
+  }
+
+  .method-select {
+    padding: 0.6rem 0.75rem;
+    border-right: 0;
+    border-bottom: 1px solid var(--ink);
+  }
+
+  .request-bar .send-button {
+    border-bottom: 1px solid var(--ink);
+  }
+
+  .url-field {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .url-base {
+    padding: 0.45rem 0.75rem 0;
+    font-size: 0.78rem;
+  }
+
+  .url-field input {
+    padding-left: 0.75rem;
+  }
+
+  .response-header {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .view-toggle {
+    justify-self: start;
+  }
+
+  .list-row {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      'visual  text'
+      'actions actions';
+  }
+
+  .list-row:not(:has(> .list-visual)) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'text'
+      'actions';
+  }
+
+  .list-actions {
+    justify-content: end;
+  }
+}

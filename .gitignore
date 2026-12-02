@@ -31,7 +31,11 @@ yarn-error.log*
 .pnpm-debug.log*
 
 # env files (can opt-in for committing if needed)
+# .env* covers .env, .env.local, .env.production and the rest, at any depth,
+# so no live keys (like the MongoDB Atlas connection string) get committed.
+# The .env.example files have no secrets, so they're kept.
 .env*
+!.env.example
 
 # vercel
 .vercel

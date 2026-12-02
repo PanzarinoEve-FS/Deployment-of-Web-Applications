@@ -1,0 +1,31 @@
+$kind: http-request
+url: "{{baseUrl}}/auth/login"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "username": "{{username}}",
+      "password": "password123"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      const res = pm.response.json();
+
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      pm.test("Sends back a token and the user, without the password", () => {
+          pm.expect(res.message).to.eql("Logged in");
+          pm.expect(res.token).to.be.a("string");
+          pm.expect(res.data.id).to.eql(Number(pm.collectionVariables.get("userId")));
+          pm.expect(res.data).to.not.have.property("password");
+      });
+
+      // Save the token so the requests that need a login can send it.
+      if (res.token) {
+          pm.collectionVariables.set("token", res.token);
+      }
+    language: text/javascript
+order: 3000

@@ -1,0 +1,28 @@
+$kind: http-request
+url: "{{baseUrl}}/users"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "fname": "Ada"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      const res = pm.response.json();
+
+      pm.test("Status is 400", () => pm.response.to.have.status(400));
+      pm.test("Every missing field has a message", () => {
+          pm.expect(res.message).to.eql("Validation failed");
+          pm.expect(res.errors).to.eql({
+              lname: "lname is required",
+              email: "email is required",
+              username: "username is required",
+              password: "password is required"
+          });
+      });
+    language: text/javascript
+order: 2500

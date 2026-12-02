@@ -1,0 +1,19 @@
+{
+  // Builds the Express server (server.ts and server/) into dist/ as plain
+  // JavaScript that Node runs with `npm start`. Next.js builds src/ itself.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "module": "commonjs",
+    "moduleResolution": "node10",
+    "target": "ES2022",
+    "lib": ["ES2023"],
+    "outDir": "dist",
+    "rootDir": ".",
+    "noEmit": false,
+    "incremental": false,
+    "sourceMap": true,
+    "plugins": []
+  },
+  "include": ["server.ts", "server/**/*.ts", "server/**/*.json"],
+  "exclude": ["node_modules", "dist", "**/*.test.ts"]
+}

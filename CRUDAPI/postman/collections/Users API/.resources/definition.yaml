@@ -1,0 +1,12 @@
+$kind: collection
+description: |-
+  The users routes (saved in MongoDB) and logging in, plus the actuator at localhost:3000/api.
+
+  Start the server with `npm run dev`, then run the collection from top to bottom. POST create user makes a new user (a new username every run) and saves its ID in {{userId}}. POST log in saves the token in {{token}}, and the requests that need a login send it as "Authorization: Bearer {{token}}". DELETE removes the user at the end, so the collection can be run again.
+variables:
+  baseUrl: http://localhost:3000/api
+  userId: ""
+  otherUserId: ""
+  username: ""
+  email: ""
+  token: ""

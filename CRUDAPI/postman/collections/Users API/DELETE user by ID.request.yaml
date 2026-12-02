@@ -1,0 +1,19 @@
+$kind: http-request
+url: "{{baseUrl}}/users/{{userId}}"
+method: DELETE
+headers:
+  Authorization: Bearer {{token}}
+scripts:
+  - type: afterResponse
+    code: |-
+      const res = pm.response.json();
+
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      pm.test("Output shows the ID", () => pm.expect(res.id).to.eql(String(pm.collectionVariables.get("userId"))));
+      pm.test("Sends back the deleted user, without the password", () => {
+          pm.expect(res.message).to.eql("User deleted");
+          pm.expect(res.data.username).to.eql(pm.collectionVariables.get("username"));
+          pm.expect(res.data).to.not.have.property("password");
+      });
+    language: text/javascript
+order: 8000

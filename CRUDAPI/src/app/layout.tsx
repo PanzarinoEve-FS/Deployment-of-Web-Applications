@@ -1,0 +1,37 @@
+// The page around every page: the <html>, the browser tab's title and logo, and
+// the styles. Providers (components/Providers.tsx) adds the login, the navbar and the page.
+// The pages:
+//   /login      Login             (guests only)
+//   /register   Register          (guests only)
+//   /search     Search            (guests too)
+//   /pallettes  Search Pallettes  (guests too)
+//   /colors     Search Colors     (guests too)
+//   /profile    Profile           (needs a login)
+// "/" goes to Search.
+import type { Metadata } from 'next'
+import type { ReactNode } from 'react'
+import Providers from '../components/Providers'
+import './globals.css'
+
+export const metadata: Metadata = {
+  title: 'Color Pallettes',
+  description: 'Log in, then query the colors and pallettes API like in Postman.',
+  // The logo in the browser tab: the PNG is for browsers without SVG icons.
+  icons: {
+    icon: [
+      { url: '/favicon-32.png', type: 'image/png', sizes: '32x32' },
+      { url: '/favicon.svg', type: 'image/svg+xml' },
+    ],
+    apple: '/apple-touch-icon.png',
+  },
+}
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="en">
+      <body>
+        <Providers>{children}</Providers>
+      </body>
+    </html>
+  )
+}

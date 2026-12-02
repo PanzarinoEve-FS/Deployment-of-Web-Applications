@@ -1,0 +1,25 @@
+# dependencies
+node_modules/
+
+# Next.js build output
+.next/
+
+# the compiled server (npm run build)
+dist/
+
+# test coverage
+coverage/
+
+# env files hold live keys (the MongoDB Atlas connection string, the JWT
+# secret), so none of them are committed. .env.example has no secrets.
+.env*
+!.env.example
+
+# TypeScript
+*.tsbuildinfo
+next-env.d.ts
+
+# misc
+.DS_Store
+*.pem
+npm-debug.log*

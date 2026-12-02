@@ -1,0 +1,2 @@
+release: node dist/server/data/seed.js --if-empty
+web: node dist/server.js

@@ -1,0 +1,18 @@
+$kind: http-request
+url: "{{baseUrl}}/users"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      const res = pm.response.json();
+
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      pm.test("The list has the new user", () => {
+          const ids = res.data.map((user) => user.id);
+          pm.expect(ids).to.include(Number(pm.collectionVariables.get("userId")));
+      });
+      pm.test("No user has a password in the output", () => {
+          res.data.forEach((user) => pm.expect(user).to.not.have.property("password"));
+      });
+    language: text/javascript
+order: 5000

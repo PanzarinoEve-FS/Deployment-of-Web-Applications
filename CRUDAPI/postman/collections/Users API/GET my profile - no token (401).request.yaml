@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{baseUrl}}/auth/me"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 401", () => pm.response.to.have.status(401));
+      pm.test("Says to log in first", () => {
+          pm.expect(pm.response.json().message).to.include("Log in first");
+      });
+    language: text/javascript
+order: 4500

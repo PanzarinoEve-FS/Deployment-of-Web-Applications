@@ -1,0 +1,46 @@
+$kind: http-request
+url: "{{baseUrl}}/users"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "fname": "Ada",
+      "lname": "Lovelace",
+      "email": "{{email}}",
+      "username": "{{username}}",
+      "password": "password123"
+    }
+scripts:
+  - type: beforeRequest
+    code: |-
+      // Usernames and emails are unique, so each run needs new ones.
+      const suffix = Date.now();
+      pm.collectionVariables.set("username", "ada" + suffix);
+      pm.collectionVariables.set("email", "ada" + suffix + "@example.com");
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      const res = pm.response.json();
+
+      pm.test("Status is 201 Created", () => pm.response.to.have.status(201));
+      pm.test("Message is User created", () => pm.expect(res.message).to.eql("User created"));
+      pm.test("User has the posted fields and a new id", () => {
+          pm.expect(res.data.fname).to.eql("Ada");
+          pm.expect(res.data.lname).to.eql("Lovelace");
+          pm.expect(res.data.username).to.eql(pm.collectionVariables.get("username"));
+          pm.expect(res.data.email).to.eql(pm.collectionVariables.get("email"));
+          pm.expect(res.data.id).to.be.a("number");
+      });
+      pm.test("The password is never sent back", () => pm.expect(res.data).to.not.have.property("password"));
+
+      // Save the new user's ID so the requests below use it.
+      if (res.data) {
+          pm.collectionVariables.set("userId", res.data.id);
+          // Someone else's ID, for the 403 test.
+          pm.collectionVariables.set("otherUserId", res.data.id === 1 ? 2 : 1);
+      }
+    language: text/javascript
+order: 2000
