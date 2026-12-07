@@ -15,5 +15,5 @@
     "plugins": []
   },
   "include": ["server.ts", "server/**/*.ts", "server/**/*.json"],
-  "exclude": ["node_modules", "dist", "**/*.test.ts"]
+  "exclude": ["node_modules", "dist", "server/tests"]
 }

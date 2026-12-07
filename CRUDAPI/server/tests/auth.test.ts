@@ -1,0 +1,334 @@
+// Vitest + Supertest tests for the users routes, logging in, and CORS.
+import jwt from "jsonwebtoken"
+import request from "supertest"
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest"
+import authConfig from "../config/auth"
+import { hashPassword } from "../utils/password"
+import app from "./helpers/app"
+import { resetUsers, savedUsers, startDatabase, stopDatabase } from "./helpers/testDatabase"
+
+let password: string
+
+// Every user in a response has these too.
+const dates = { created_at: expect.any(String), updated_at: expect.any(String) }
+
+// Log in and return the token.
+const loginAs = async (username: string, password = "password123"): Promise<string | undefined> => {
+    const res = await request(app).post("/api/auth/login").send({ username, password })
+    return res.body.token
+}
+
+const newUser = {
+    fname: "Ada",
+    lname: "Lovelace",
+    email: "ada@example.com",
+    username: "ada",
+    password: "password123"
+}
+
+beforeAll(async () => {
+    await startDatabase("auth")
+    password = await hashPassword("password123")
+})
+afterAll(() => stopDatabase())
+
+// Every test starts with Steve and Bob.
+beforeEach(() => resetUsers([
+    { id: 1, fname: "Steve", lname: "Smith", email: "steve@example.com", username: "steve", password },
+    { id: 2, fname: "Bob", lname: "Jones", email: "bob@example.com", username: "bob", password },
+]))
+
+describe("POST /api/users (sign up)", () => {
+
+    test("201 with the new user, and the password is saved as a hash, never sent back", async () => {
+        const res = await request(app).post("/api/users").send(newUser)
+
+        expect(res.status).toBe(201)
+        expect(res.body.message).toBe("User created")
+        expect(res.body.data).toEqual({ id: 3, fname: "Ada", lname: "Lovelace", email: "ada@example.com", username: "ada", ...dates })
+
+        const saved = (await savedUsers())[2]
+        expect(saved.password).not.toBe("password123")
+        expect(saved.password).toMatch(/^[0-9a-f]{32}:[0-9a-f]{128}$/)
+    })
+
+    test("trims the fields and lowercases the email", async () => {
+        const res = await request(app).post("/api/users").send({ ...newUser, fname: "  Ada ", email: " ADA@Example.COM " })
+
+        expect(res.status).toBe(201)
+        expect(res.body.data.fname).toBe("Ada")
+        expect(res.body.data.email).toBe("ada@example.com")
+    })
+
+    test("400 with a message for every missing field", async () => {
+        const res = await request(app).post("/api/users").send({})
+
+        expect(res.status).toBe(400)
+        expect(res.body.message).toBe("Validation failed")
+        expect(res.body.errors).toEqual({
+            fname: "fname is required",
+            lname: "lname is required",
+            email: "email is required",
+            username: "username is required",
+            password: "password is required"
+        })
+    })
+
+    test("400 for a bad email, username and password, and a name that isn't text", async () => {
+        const res = await request(app).post("/api/users").send({ ...newUser, fname: 5, email: "ada", username: "a!", password: "short" })
+
+        expect(res.status).toBe(400)
+        expect(res.body.errors).toEqual({
+            fname: "fname must be text",
+            email: "email must be a valid email address, like ada@example.com",
+            username: "username must be 3 to 30 letters, numbers, dots, dashes or underscores",
+            password: "password must be at least 8 characters"
+        })
+        expect(await savedUsers()).toHaveLength(2)
+    })
+
+    test("409 when the username or email is taken, in any case", async () => {
+        const takenUsername = await request(app).post("/api/users").send({ ...newUser, username: "STEVE" })
+        expect(takenUsername.status).toBe(409)
+        expect(takenUsername.body.message).toBe('username "STEVE" is already taken')
+        expect(takenUsername.body.errors).toHaveProperty("username")
+
+        const takenEmail = await request(app).post("/api/users").send({ ...newUser, email: "Bob@example.com" })
+        expect(takenEmail.status).toBe(409)
+        expect(takenEmail.body.message).toBe('email "bob@example.com" is already taken')
+        expect(await savedUsers()).toHaveLength(2)
+    })
+})
+
+describe("POST /api/auth/login", () => {
+
+    test("200 with a token and the user, logging in with a username", async () => {
+        const res = await request(app).post("/api/auth/login").send({ username: "steve", password: "password123" })
+
+        expect(res.status).toBe(200)
+        expect(res.body.message).toBe("Logged in")
+        expect(res.body.data).toEqual({ id: 1, fname: "Steve", lname: "Smith", email: "steve@example.com", username: "steve", ...dates })
+
+        const payload = jwt.verify(res.body.token, authConfig.secret) as jwt.JwtPayload
+        expect(payload.sub).toBe("1")
+        expect(payload.username).toBe("steve")
+    })
+
+    test("200 logging in with an email, in any case", async () => {
+        const res = await request(app).post("/api/auth/login").send({ email: "BOB@example.com", password: "password123" })
+
+        expect(res.status).toBe(200)
+        expect(res.body.data.username).toBe("bob")
+    })
+
+    test("401 with the same message for a wrong password and an unknown user", async () => {
+        const wrongPassword = await request(app).post("/api/auth/login").send({ username: "steve", password: "password124" })
+        const unknownUser = await request(app).post("/api/auth/login").send({ username: "nobody", password: "password123" })
+
+        expect(wrongPassword.status).toBe(401)
+        expect(unknownUser.status).toBe(401)
+        expect(wrongPassword.body.message).toBe("Wrong username or password")
+        expect(unknownUser.body.message).toBe("Wrong username or password")
+        expect(wrongPassword.body.token).toBeUndefined()
+    })
+
+    test("400 when the username or password is missing", async () => {
+        const res = await request(app).post("/api/auth/login").send({ username: "steve" })
+
+        expect(res.status).toBe(400)
+        expect(res.body.message).toBe("username (or email) and password are required")
+    })
+})
+
+describe("GET /api/auth/me", () => {
+
+    test("200 with the logged in user", async () => {
+        const token = await loginAs("bob")
+        const res = await request(app).get("/api/auth/me").set("Authorization", `Bearer ${token}`)
+
+        expect(res.status).toBe(200)
+        expect(res.body.message).toBe("Get my profile")
+        expect(res.body.data).toEqual({ id: 2, fname: "Bob", lname: "Jones", email: "bob@example.com", username: "bob", ...dates })
+    })
+
+    test("401 without a token", async () => {
+        const res = await request(app).get("/api/auth/me")
+
+        expect(res.status).toBe(401)
+        expect(res.headers["www-authenticate"]).toBe("Bearer")
+        expect(res.body.message).toBe('Log in first, then send the token as "Authorization: Bearer <token>"')
+    })
+
+    test("401 with a token that's made up, signed with another secret, or expired", async () => {
+        const otherSecret = jwt.sign({ username: "steve" }, "not-the-secret", { subject: "1" })
+        const expired = jwt.sign({ username: "steve", exp: Math.floor(Date.now() / 1000) - 60 }, authConfig.secret, { subject: "1" })
+
+        for (const token of ["made-up", otherSecret, expired]) {
+            const res = await request(app).get("/api/auth/me").set("Authorization", `Bearer ${token}`)
+            expect(res.status).toBe(401)
+            expect(res.body.message).toBe("Your login has expired or is not valid. Log in again")
+        }
+    })
+})
+
+describe("GET /api/users", () => {
+
+    test("200 with every user, without passwords", async () => {
+        const res = await request(app).get("/api/users")
+
+        expect(res.status).toBe(200)
+        expect(res.body.count).toBe(2)
+        res.body.data.forEach((user: object) => expect(user).not.toHaveProperty("password"))
+    })
+
+    test("GET /api/users/:id: 200 with one user, 404 for an unknown ID, 400 for an ID that isn't a number", async () => {
+        const found = await request(app).get("/api/users/2")
+        expect(found.status).toBe(200)
+        expect(found.body.data.username).toBe("bob")
+        expect(found.body.data).not.toHaveProperty("password")
+
+        const missing = await request(app).get("/api/users/99")
+        expect(missing.status).toBe(404)
+        expect(missing.body.message).toBe("User 99 not found")
+
+        const invalid = await request(app).get("/api/users/abc")
+        expect(invalid.status).toBe(400)
+        expect(invalid.body.message).toBe("abc is not a valid ID")
+    })
+})
+
+describe("PUT /api/users/:id", () => {
+
+    test("200 changes only the fields sent, and a new password works for the next login", async () => {
+        const token = await loginAs("steve")
+        const res = await request(app)
+            .put("/api/users/1")
+            .set("Authorization", `Bearer ${token}`)
+            .send({ lname: "Rogers", password: "new-password" })
+
+        expect(res.status).toBe(200)
+        expect(res.body.message).toBe("User updated")
+        expect(res.body.data).toEqual({ id: 1, fname: "Steve", lname: "Rogers", email: "steve@example.com", username: "steve", ...dates })
+
+        expect(await loginAs("steve", "password123")).toBeUndefined()
+        expect(await loginAs("steve", "new-password")).toEqual(expect.any(String))
+    })
+
+    test("401 without a token, and 403 for someone else's account", async () => {
+        const noToken = await request(app).put("/api/users/1").send({ lname: "Rogers" })
+        expect(noToken.status).toBe(401)
+
+        const token = await loginAs("bob")
+        const notYours = await request(app).put("/api/users/1").set("Authorization", `Bearer ${token}`).send({ lname: "Rogers" })
+        expect(notYours.status).toBe(403)
+        expect(notYours.body.message).toBe("You can only change your own account")
+        expect((await savedUsers())[0].lname).toBe("Smith")
+    })
+
+    test("400 for a bad value or an empty body, and 409 for another user's username", async () => {
+        const token = await loginAs("steve")
+        const auth = { Authorization: `Bearer ${token}` }
+
+        const badEmail = await request(app).put("/api/users/1").set(auth).send({ email: "not-an-email" })
+        expect(badEmail.status).toBe(400)
+        expect(badEmail.body.errors).toEqual({ email: "email must be a valid email address, like ada@example.com" })
+
+        const blankName = await request(app).put("/api/users/1").set(auth).send({ fname: "   " })
+        expect(blankName.status).toBe(400)
+        expect(blankName.body.errors).toEqual({ fname: "fname is required" })
+
+        const empty = await request(app).put("/api/users/1").set(auth).send({})
+        expect(empty.status).toBe(400)
+        expect(empty.body.message).toBe("Send at least one field to change: fname, lname, email, username or password")
+
+        const taken = await request(app).put("/api/users/1").set(auth).send({ username: "bob" })
+        expect(taken.status).toBe(409)
+
+        // Keeping your own username isn't a clash.
+        const same = await request(app).put("/api/users/1").set(auth).send({ username: "Steve" })
+        expect(same.status).toBe(200)
+        expect(same.body.data.username).toBe("Steve")
+    })
+})
+
+describe("DELETE /api/users/:id", () => {
+
+    test("403 for someone else's account, 200 for your own, and then the token stops working", async () => {
+        const token = await loginAs("bob")
+        const auth = { Authorization: `Bearer ${token}` }
+
+        const notYours = await request(app).delete("/api/users/1").set(auth)
+        expect(notYours.status).toBe(403)
+
+        const res = await request(app).delete("/api/users/2").set(auth)
+        expect(res.status).toBe(200)
+        expect(res.body.message).toBe("User deleted")
+        expect(res.body.data).toEqual({ id: 2, fname: "Bob", lname: "Jones", email: "bob@example.com", username: "bob", ...dates })
+        expect(await savedUsers()).toHaveLength(1)
+
+        const me = await request(app).get("/api/auth/me").set(auth)
+        expect(me.status).toBe(401)
+
+        const gone = await request(app).get("/api/users/2")
+        expect(gone.status).toBe(404)
+    })
+
+    test("a deleted account's token never works for the next account to sign up", async () => {
+        // Bob has the highest id. He deletes his account, and someone new signs up.
+        const oldToken = await loginAs("bob")
+        await request(app).delete("/api/users/2").set("Authorization", `Bearer ${oldToken}`)
+
+        const created = await request(app).post("/api/users").send(newUser)
+        expect(created.status).toBe(201)
+        expect(created.body.data.id).toBe(3)
+
+        const me = await request(app).get("/api/auth/me").set("Authorization", `Bearer ${oldToken}`)
+        expect(me.status).toBe(401)
+        const takeover = await request(app).put("/api/users/3").set("Authorization", `Bearer ${oldToken}`).send({ password: "hijacked123" })
+        expect(takeover.status).toBe(401)
+    })
+})
+
+describe("passwords with spaces", () => {
+
+    test("a password of only spaces doesn't count, on sign up or PUT", async () => {
+        const signUp = await request(app).post("/api/users").send({ ...newUser, password: "        " })
+        expect(signUp.status).toBe(400)
+        expect(signUp.body.errors).toEqual({ password: "password is required" })
+
+        const token = await loginAs("steve")
+        const change = await request(app).put("/api/users/1").set("Authorization", `Bearer ${token}`).send({ password: "          " })
+        expect(change.status).toBe(400)
+        expect(change.body.errors).toEqual({ password: "password is required" })
+    })
+
+    test("spaces inside a password are kept, and logging in needs them too", async () => {
+        const created = await request(app).post("/api/users").send({ ...newUser, password: "  open sesame  " })
+        expect(created.status).toBe(201)
+
+        expect(await loginAs("ada", "  open sesame  ")).toEqual(expect.any(String))
+        expect(await loginAs("ada", "open sesame")).toBeUndefined()
+    })
+})
+
+describe("CORS for another client", () => {
+
+    test("the client's address can call the API, and the preflight allows the Authorization header", async () => {
+        const res = await request(app)
+            .options("/api/users/1")
+            .set("Origin", "http://localhost:5173")
+            .set("Access-Control-Request-Method", "PUT")
+            .set("Access-Control-Request-Headers", "authorization,content-type")
+
+        expect(res.status).toBe(204)
+        expect(res.headers["access-control-allow-origin"]).toBe("http://localhost:5173")
+        expect(res.headers["access-control-allow-headers"]).toMatch(/authorization/i)
+    })
+
+    test("any other address doesn't get the CORS header", async () => {
+        const res = await request(app).get("/api").set("Origin", "http://evil.example.com")
+
+        expect(res.status).toBe(200)
+        expect(res.headers["access-control-allow-origin"]).toBeUndefined()
+    })
+})
