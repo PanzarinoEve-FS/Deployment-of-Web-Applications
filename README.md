@@ -8,6 +8,25 @@ A bare-bones static site built with [Next.js](https://nextjs.org) and served und
 | **Jekyll blog**  | https://panzarinoeve-fs.github.io/Deployment-of-Web-Applications/     |
 | **MERN app**     | https://deployment-of-web-applications-5bcb18db45cd.herokuapp.com/    |
 
+## Module 1
+
+| Work                                         | URLs                                                                                          |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| **Module 1 page**                            | https://panzarinoeve-fs.github.io/Deployment-of-Web-Applications/module-1/                    |
+| **1.6 Exercise: Deploying A Static Website** | https://panzarinoeve-fs.github.io/Deployment-of-Web-Applications/app/                         |
+| **1.7 Discussion: Solving Hard Problems**    | https://panzarinoeve-fs.github.io/Deployment-of-Web-Applications/posts/solving-hard-problems/ |
+| **1.9 Assignment: Memory Lane**              | https://panzarinoeve-fs.github.io/Deployment-of-Web-Applications/                             |
+
+## Module 2
+
+| Work                                                           | URLs                                                                                                                 |
+| -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| **Module 2 page**                                              | https://panzarinoeve-fs.github.io/Deployment-of-Web-Applications/module-2/                                           |
+| **2.6 Exercise: Deploying an API to Heroku and MongoDB Atlas** | https://panzarinoeve-fs.github.io/Deployment-of-Web-Applications/posts/deploying-an-api-to-heroku-and-mongodb-atlas/ |
+| **2.6 Exercise: My Homepage and Portfolio**                    | https://panzarinoeve-fs.github.io/Deployment-of-Web-Applications/posts/my-homepage-and-portfolio/                    |
+| **2.7 Discussion: How We Got Here**                            | https://panzarinoeve-fs.github.io/Deployment-of-Web-Applications/posts/how-we-got-here/                              |
+| **2.9 Assignment: CRUD API Deployment**                        | https://deployment-of-web-applications-5bcb18db45cd.herokuapp.com/                                                   |
+
 ## What's where
 
 | Path                           | What it is                                                        |
