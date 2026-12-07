@@ -383,6 +383,33 @@ pre > code {
   font-size: 14px;
 }
 
+/* A tall phone screenshot: small, with the text wrapping around it.
+   The picture has the phone's own rounded corners, so no border. */
+.post-content .phone-shot {
+  float: right;
+  width: 280px;
+  margin: 0 0 20px 40px;
+}
+
+.post-content .phone-shot img {
+  width: 100%;
+  height: auto;
+  border: 0;
+  border-radius: 22px;
+}
+
+.post-content .phone-shot figcaption {
+  margin-top: 8px;
+  color: var(--grey);
+  font-size: 14px;
+  text-align: center;
+}
+
+/* Starts below a phone screenshot instead of beside it. */
+.post-content .clear {
+  clear: both;
+}
+
 .post-content h2 {
   font-size: 32px;
 }
@@ -582,9 +609,15 @@ pre > code {
   }
 }
 
-/* 600px wide or narrower (phones): footer columns are 90% wide. */
+/* 600px wide or narrower (phones): footer columns are 90% wide, and a phone
+   screenshot sits above the text instead of beside it. */
 @media (max-width: 600px) {
   .footer-col {
     width: 90%;
+  }
+
+  .post-content .phone-shot {
+    float: none;
+    margin: 0 auto 20px;
   }
 }
