@@ -1,11 +1,12 @@
 # Deployment-of-Web-Applications
 
-A bare-bones static site built with [Next.js](https://nextjs.org) and served under `/app/`, next to a [Jekyll](https://jekyllrb.com) blog at the main URL. Both are deployed to GitHub Pages.
+A bare-bones static site built with [Next.js](https://nextjs.org) and served under `/app/`, next to a [Jekyll](https://jekyllrb.com) blog at the main URL. Both are deployed to GitHub Pages. The MERN app in `CRUDAPI/` is deployed to [Heroku](https://www.heroku.com), with its database on [MongoDB Atlas](https://www.mongodb.com/atlas).
 
 | Apps             | URLs                                                                  |
 | ---------------- | --------------------------------------------------------------------- |
 | **Next.js site** | https://panzarinoeve-fs.github.io/Deployment-of-Web-Applications/app/ |
 | **Jekyll blog**  | https://panzarinoeve-fs.github.io/Deployment-of-Web-Applications/     |
+| **MERN app**     | https://deployment-of-web-applications-5bcb18db45cd.herokuapp.com/    |
 
 ## What's where
 
@@ -26,6 +27,9 @@ A bare-bones static site built with [Next.js](https://nextjs.org) and served und
 | `jekyll/assets/favicon.ico`    | The browser-tab icon, made from the logo, with `favicon-32x32.png` and `apple-touch-icon.png` |
 | `jekyll/_config.yml`           | Blog settings: title, menu, footer content, post addresses        |
 | `.github/workflows/deploy.yml` | Builds both sites and deploys them to GitHub Pages on every push  |
+| `CRUDAPI/src/app/`             | The MERN app's pages (React with Next.js)                         |
+| `CRUDAPI/server/`              | The MERN app's API: Express routes, controllers and Mongoose models |
+| `CRUDAPI/server.ts`            | Starts one Node server for the API and the pages                  |
 
 ## The blog
 
@@ -35,6 +39,43 @@ The Jekyll site is a blog with its own layouts, CSS and JavaScript, and no theme
 - **Each post** uses `post.html`: category, date and reading time, then Previous / All posts / Next links to the posts around it in the same category.
 - **The home page** lists the blog posts, newest first, then Modules 1 to 4.
 - **The header** links Home, All Posts and About, and has a light/dark switch that remembers your choice. The site is light, like its original look, until someone picks dark.
+
+## The MERN app
+
+Color Pallettes is the colors and pallettes app from my Server-Side Languages class, rebuilt in TypeScript with MongoDB, Express, React (Next.js) and Node. One server runs everything: the API is under `/api`, and every other address is a page, so the two never clash.
+
+| Page         | What it does                                                          |
+| ------------ | --------------------------------------------------------------------- |
+| `/search`    | Send a GET, POST, PUT or DELETE to the API, like in Postman           |
+| `/pallettes` | Search, create, edit and delete pallettes                             |
+| `/colors`    | Search, create, edit and delete colors                                |
+| `/login`, `/register`, `/profile` | Make an account, log in, and edit or delete your account |
+
+| API route                                             | What it does                             |
+| ----------------------------------------------------- | ---------------------------------------- |
+| `GET /api/pallettes`                                  | Every pallette. Query strings filter, sort, select and page, like `?sort=-name&limit=5` |
+| `GET /api/pallettes/:id`                              | One pallette, with its colors            |
+| `POST /api/pallettes`                                 | Create a pallette                        |
+| `PUT /api/pallettes/:id`                              | Change a pallette                        |
+| `DELETE /api/pallettes/:id`                           | Delete a pallette and its colors         |
+
+`/api/colors` and `/api/users` have the same five. Changing or deleting a user needs that user's login.
+
+### Run it locally
+
+Requires Node.js 24 and MongoDB running on your computer. From the repo root:
+
+```bash
+cd CRUDAPI
+npm install
+cp .env.example .env.local
+npm run seed
+npm run dev
+```
+
+Then open http://localhost:3000. The seed adds 7 pallettes, 105 colors and the demo account, `eve` / `password123`.
+
+`npm test` runs the automated tests, which are also from that class. They use their own MongoDB databases and delete them afterwards.
 
 ## Run the Next.js site locally
 
@@ -100,7 +141,9 @@ Every push to `main` runs [`.github/workflows/deploy.yml`](.github/workflows/dep
 3. `out/` is copied to `jekyll/_site/app/`.
 4. `jekyll/_site/` is published to GitHub Pages.
 
-To redeploy without pushing, open the **Actions** tab, pick **Deploy to GitHub Pages**, and click **Run workflow**.
+Heroku also deploys `CRUDAPI/` on every push to `main`. It runs the seed first, which adds the demo accounts if they're missing, and the pallettes if there aren't any. The database address and the login secret are Config Vars on Heroku, so they're never in the repo.
+
+To redeploy the two sites without pushing, open the **Actions** tab, pick **Deploy to GitHub Pages**, and click **Run workflow**.
 
 The repo's Pages source must be set to **GitHub Actions** (Settings → Pages → Build and deployment → Source). GitHub Actions also has to be able to run. If a deploy fails with "account is locked due to a billing issue", update the payment method in your GitHub billing settings and re-run it.
 
