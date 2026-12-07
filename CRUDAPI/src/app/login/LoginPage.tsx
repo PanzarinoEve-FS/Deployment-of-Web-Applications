@@ -2,19 +2,19 @@
 
 // The Login page: log in with a username (or email) and password (POST /auth/login).
 // Afterwards you go back to the page you wanted, or to Search.
-import Link from 'next/link'
-import { useSearchParams } from 'next/navigation'
 import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { errorMessage } from '../../api/errors'
 import Alert from '../../components/Alert'
 import FormField from '../../components/FormField'
-import { returnPath } from '../../components/RouteGuards'
+import Link from '../../components/Link'
 import { useAuth } from '../../context/useAuth'
+import { useNavigate, usePageState } from '../../hooks/useNavigate'
 
 export default function LoginPage() {
   const { login, notice, clearNotice } = useAuth()
-  // The page that sent you here (Profile adds ?from=/profile), to go back to afterwards.
-  const from = returnPath(useSearchParams().get('from'))
+  const navigate = useNavigate()
+  // The page that sent you here (like Profile), to go back to afterwards.
+  const { from } = usePageState()
 
   const [form, setForm] = useState({ username: '', password: '' })
   const [error, setError] = useState('')
@@ -36,8 +36,7 @@ export default function LoginPage() {
     clearNotice()
     setSubmitting(true)
     try {
-      // The login and the next page show up together.
-      await login(form.username.trim(), form.password, from ?? '/search')
+      await login(form.username.trim(), form.password, () => navigate(from ?? '/search', { replace: true }))
     } catch (err) {
       setError(errorMessage(err))
       setSubmitting(false)
@@ -77,7 +76,9 @@ export default function LoginPage() {
 
         <p className="auth-switch">
           New here?{' '}
-          <Link href={from ? `/register?from=${encodeURIComponent(from)}` : '/register'}>Create an account</Link>
+          <Link href="/register" state={{ from }}>
+            Create an account
+          </Link>
         </p>
         <p className="demo-hint">
           Demo account: <code>eve</code> / <code>password123</code>

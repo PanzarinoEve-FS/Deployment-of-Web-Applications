@@ -53,13 +53,6 @@ export function formatDate(value: unknown): string {
   return Number.isNaN(date.getTime()) ? toText(value) : date.toLocaleString()
 }
 
-// Just the day, like "Dec 2, 2026" for created_at. '' when it isn't a date.
-export function formatDay(value: unknown): string {
-  if (typeof value !== 'string' || !value) return ''
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
-}
-
 // "Ada Lovelace" -> "AL", for the round avatar on a user card.
 export function initials(user: { fname?: unknown; lname?: unknown } | null | undefined): string {
   const first = toText(user?.fname).charAt(0)

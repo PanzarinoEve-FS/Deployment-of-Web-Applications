@@ -6,8 +6,9 @@ import type { NewUser, User } from '../types/api'
 
 // The login state, and what can change it.
 export interface AuthValue extends AuthState {
-  login: (username: string, password: string, goTo?: string) => Promise<User>
-  register: (fields: NewUser, goTo?: string) => Promise<User>
+  // showNext opens the next page. It and the login show up together.
+  login: (username: string, password: string, showNext?: () => void) => Promise<User>
+  register: (fields: NewUser, showNext?: () => void) => Promise<User>
   logout: (notice?: string | null) => void
   updateProfile: (changes: Partial<NewUser>) => Promise<User>
   deleteAccount: () => Promise<void>

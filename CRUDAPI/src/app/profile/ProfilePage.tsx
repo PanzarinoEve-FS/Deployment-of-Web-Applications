@@ -1,17 +1,17 @@
 'use client'
 
 // The Profile page: see your account, change it (PUT /users/:id) or delete it (DELETE /users/:id).
-import Link from 'next/link'
-import { useSearchParams } from 'next/navigation'
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import { errorMessage, fieldErrors } from '../../api/errors'
 import { tokenExpiresAt } from '../../api/session'
 import Alert, { type AlertType } from '../../components/Alert'
 import FormField from '../../components/FormField'
+import Link from '../../components/Link'
 import { useAuth } from '../../context/useAuth'
+import { clearPageState, usePageState } from '../../hooks/useNavigate'
 import type { NewUser, User } from '../../types/api'
 import type { FieldErrors } from '../../utils/collectionRules'
-import { formatDay, initials } from '../../utils/format'
+import { initials } from '../../utils/format'
 import { checkUserForm, type UserForm } from '../../utils/validation'
 
 const TEXT_FIELDS = ['fname', 'lname', 'email', 'username'] as const
@@ -36,8 +36,7 @@ export default function ProfilePage() {
 
 function Profile({ user }: { user: User }) {
   const { token, updateProfile, deleteAccount } = useAuth()
-  // Register sends you here with ?welcome=1.
-  const welcome = useSearchParams().get('welcome') !== null
+  const { welcome } = usePageState()
 
   const [editing, setEditing] = useState(false)
   const [form, setForm] = useState(() => toForm(user))
@@ -49,9 +48,9 @@ function Profile({ user }: { user: User }) {
     welcome ? { type: 'success', text: `Welcome, ${user.fname}! Your account is ready.` } : null,
   )
 
-  // The welcome is only for right after Register, not after a reload, so it comes off the address.
+  // The welcome is only for right after Register, not after a reload.
   useEffect(() => {
-    if (welcome) window.history.replaceState(null, '', window.location.pathname)
+    if (welcome) clearPageState()
   }, [welcome])
 
   function handleChange(event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) {
@@ -117,7 +116,6 @@ function Profile({ user }: { user: User }) {
   }
 
   const expiresAt = token ? tokenExpiresAt(token) : null
-  const created = formatDay(user.created_at)
 
   return (
     <div className="page page-narrow">
@@ -141,7 +139,6 @@ function Profile({ user }: { user: User }) {
               {user.fname} {user.lname}
             </h2>
             <p className="muted">@{user.username}</p>
-            {created && <p className="created-date">Created {created}</p>}
           </div>
         </div>
 
@@ -222,13 +219,13 @@ function Profile({ user }: { user: User }) {
         <h2>How this page talks to the server</h2>
         <ul>
           <li>
-            <code>GET /api/auth/me</code> checks your login when the app loads
+            <code>GET /auth/me</code> checks your login when the app loads
           </li>
           <li>
-            <code>PUT /api/users/{user.id}</code> saves your changes (only the fields that changed)
+            <code>PUT /users/{user.id}</code> saves your changes (only the fields that changed)
           </li>
           <li>
-            <code>DELETE /api/users/{user.id}</code> deletes your account
+            <code>DELETE /users/{user.id}</code> deletes your account
           </li>
         </ul>
         <p className="muted">Both need your login token, and the server only lets you change your own account.</p>

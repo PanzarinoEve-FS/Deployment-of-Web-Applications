@@ -2,7 +2,6 @@
 
 // Everything the search page does: send requests, keep the history, and run the card buttons.
 // The state lives in explorerReducer, so every change goes through one place.
-import { useRouter } from 'next/navigation'
 import { startTransition, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { errorMessage, isCancelled } from '../api/errors'
 import { sendRequest, type ServerResponse } from '../api/explorer'
@@ -19,6 +18,7 @@ import { asObject, paginationOf, statusLabel, toText } from '../utils/format'
 import { normalizePath, routeOf, setPageParam, toRequestPath } from '../utils/paths'
 import { readJSON, writeJSON } from '../utils/storage'
 import { searchKey } from '../utils/storageKeys'
+import { useNavigate } from './useNavigate'
 
 const isSuccess = (status: number) => status >= 200 && status < 300
 
@@ -50,7 +50,7 @@ export interface CardActions {
 
 export function useExplorer() {
   const { user, syncUser, accountDeleted } = useAuth()
-  const router = useRouter()
+  const navigate = useNavigate()
   const myId = user?.id
 
   // Each user has their own saved request bar and history.
@@ -78,13 +78,13 @@ export function useExplorer() {
       startTransition(() => {
         show()
         accountDeleted(myId)
-        router.replace('/login')
+        navigate('/login', { replace: true })
       })
       return
     }
     show()
     if (mine && request.method === 'PUT') syncUser(asObject(result.data)?.data)
-  }, [myId, syncUser, accountDeleted, router])
+  }, [myId, syncUser, accountDeleted, navigate])
 
   // Send a request and show its response. Returns the response, or null when there wasn't one.
   const send = useCallback(async (request: ExplorerRequest, options: SendExtras = {}): Promise<SendResult | null> => {

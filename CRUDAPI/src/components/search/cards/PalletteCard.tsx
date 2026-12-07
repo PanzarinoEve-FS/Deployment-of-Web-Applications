@@ -5,7 +5,7 @@
 import { SERVER_PAGE_SIZE } from '../../../config'
 import { newColorFor } from '../../../utils/examples'
 import { EDITABLE_FIELDS, pickFields } from '../../../utils/fields'
-import { asObject, formatDay, toText } from '../../../utils/format'
+import { asObject, toText } from '../../../utils/format'
 import CardButton from './CardButton'
 import CardShell from './CardShell'
 import Facts from './Facts'
@@ -17,7 +17,6 @@ export default function PalletteCard({ item, actions }: CardProps) {
   const hexcodes = Array.isArray(item.hexcodes) ? item.hexcodes : []
   const colors: unknown[] | null = Array.isArray(item.color) ? item.color : null
   const name = toText(item.name) || 'this pallette'
-  const created = formatDay(item.created_at)
 
   const buttons = id && (
     <>
@@ -41,7 +40,6 @@ export default function PalletteCard({ item, actions }: CardProps) {
           ['ID', id],
         ]}
       />
-      {created && <p className="created-date">Created {created}</p>}
       {colors && (
         <div className="card-section">
           <h4>

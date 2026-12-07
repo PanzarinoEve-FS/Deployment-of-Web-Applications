@@ -2,7 +2,7 @@
 
 // A color from /colors: a big swatch, its color types, and the pallette it belongs to.
 import { EDITABLE_FIELDS, pickFields } from '../../../utils/fields'
-import { asObject, formatDay, toHex, toText } from '../../../utils/format'
+import { asObject, toHex, toText } from '../../../utils/format'
 import CardButton from './CardButton'
 import CardShell from './CardShell'
 import Facts from './Facts'
@@ -13,7 +13,6 @@ export default function ColorCard({ item, actions }: CardProps) {
   const id = typeof item._id === 'string' ? item._id : null
   const types: unknown[] = Array.isArray(item.colorType) ? item.colorType : item.colorType ? [item.colorType] : []
   const hex = toHex(item.hexcode)
-  const created = formatDay(item.created_at)
 
   // The pallette is the whole document when the server populated it, or just its _id.
   const pallette = asObject(item.pallette)
@@ -49,7 +48,6 @@ export default function ColorCard({ item, actions }: CardProps) {
           ['ID', id],
         ]}
       />
-      {created && <p className="created-date">Created {created}</p>}
     </CardShell>
   )
 }

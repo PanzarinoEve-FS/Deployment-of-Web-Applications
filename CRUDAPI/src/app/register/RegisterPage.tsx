@@ -1,12 +1,13 @@
 'use client'
 
 // The Register page: make an account (POST /users), then you're logged in right away.
-import Link from 'next/link'
 import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { errorMessage, fieldErrors } from '../../api/errors'
 import Alert from '../../components/Alert'
 import FormField from '../../components/FormField'
+import Link from '../../components/Link'
 import { useAuth } from '../../context/useAuth'
+import { useNavigate } from '../../hooks/useNavigate'
 import type { FieldErrors } from '../../utils/collectionRules'
 import { checkUserForm, type UserForm } from '../../utils/validation'
 
@@ -14,6 +15,7 @@ const EMPTY_FORM: UserForm = { fname: '', lname: '', email: '', username: '', pa
 
 export default function RegisterPage() {
   const { register } = useAuth()
+  const navigate = useNavigate()
 
   const [form, setForm] = useState(EMPTY_FORM)
   const [errors, setErrors] = useState<FieldErrors>({})
@@ -36,7 +38,7 @@ export default function RegisterPage() {
 
     setSubmitting(true)
     try {
-      // Then Profile says welcome. The login and that page show up together.
+      // Then Profile says welcome.
       await register(
         {
           fname: form.fname.trim(),
@@ -45,7 +47,7 @@ export default function RegisterPage() {
           username: form.username.trim(),
           password: form.password,
         },
-        '/profile?welcome=1',
+        () => navigate('/profile', { replace: true, state: { welcome: true } }),
       )
     } catch (err) {
       // The server's 400 and 409 say which field was the problem.

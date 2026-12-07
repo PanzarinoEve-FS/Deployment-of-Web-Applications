@@ -4,7 +4,7 @@
 // ({localhost}:{port}/api/) in front, then the path and query string to send.
 // The Pallettes and Colors pages call the button "Search".
 import type { FormEvent } from 'react'
-import { apiRoot } from '../../config'
+import { apiLabel } from '../../config'
 import { METHODS } from '../../reducers/explorerReducer'
 import type { Method } from '../../types/api'
 
@@ -58,8 +58,7 @@ export default function RequestBar({
       </select>
 
       <div className="url-field">
-        {/* The API's whole address, worked out in the browser, like http://localhost:3000/api/ */}
-        <span className="url-base">{apiRoot()}/</span>
+        <span className="url-base">{apiLabel()}/</span>
         <label className="visually-hidden" htmlFor="request-path">
           Path and query string
         </label>

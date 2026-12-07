@@ -5,7 +5,7 @@
 import type { SaveResult } from '../../hooks/useCollection'
 import type { FromServer, Pallette } from '../../types/api'
 import { EDITABLE_FIELDS } from '../../utils/fields'
-import { formatDay, toText } from '../../utils/format'
+import { toText } from '../../utils/format'
 import PalletteForm from '../forms/PalletteForm'
 import { SwatchStrip } from '../search/cards/Swatch'
 import EditPanel from './EditPanel'
@@ -25,7 +25,6 @@ export default function PalletteListItem({ pallette, editing, onEdit, onCancelEd
   const hexcodes = Array.isArray(pallette.hexcodes) ? pallette.hexcodes : []
   const name = toText(pallette.name) || 'Untitled pallette'
   const savedColors = Array.isArray(pallette.color) ? pallette.color.length : null
-  const created = formatDay(pallette.created_at)
 
   return (
     <li className={`list-item${editing ? ' is-editing' : ''}`}>
@@ -38,7 +37,6 @@ export default function PalletteListItem({ pallette, editing, onEdit, onCancelEd
             {pallette.NumberofColors !== undefined && <span>{toText(pallette.NumberofColors)} hex codes</span>}
             {pallette.colorTypes !== undefined && <span>{toText(pallette.colorTypes)}</span>}
             {savedColors !== null && <span>{savedColors} colors saved in it</span>}
-            {created && <span className="created-date">Created {created}</span>}
             {id && <code className="list-id">{id}</code>}
           </p>
         </div>

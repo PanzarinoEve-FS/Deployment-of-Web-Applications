@@ -1372,12 +1372,6 @@ summary {
   overflow-wrap: anywhere;
 }
 
-/* When a pallette, color or account was made: small and slanted, so it stays out of the way. */
-.created-date {
-  font-size: 0.75rem;
-  font-style: italic;
-}
-
 .list-edit {
   padding: 1rem;
   border-top: 1px dashed var(--ink);

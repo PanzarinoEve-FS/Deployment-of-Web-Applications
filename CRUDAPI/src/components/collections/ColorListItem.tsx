@@ -7,7 +7,7 @@ import type { SaveResult } from '../../hooks/useCollection'
 import type { OptionsStatus } from '../../hooks/usePalletteOptions'
 import type { Color, FromServer } from '../../types/api'
 import { EDITABLE_FIELDS } from '../../utils/fields'
-import { asObject, formatDay, toHex, toText } from '../../utils/format'
+import { asObject, toHex, toText } from '../../utils/format'
 import ColorForm from '../forms/ColorForm'
 import Swatch from '../search/cards/Swatch'
 import EditPanel from './EditPanel'
@@ -31,7 +31,6 @@ export default function ColorListItem({ color, editing, pallettes, pallettesStat
   const name = toText(color.name) || 'Untitled color'
   const hex = toHex(color.hexcode)
   const types: unknown[] = Array.isArray(color.colorType) ? color.colorType : color.colorType !== undefined ? [color.colorType] : []
-  const created = formatDay(color.created_at)
 
   // The pallette is the whole document when the server populated it, or just its _id.
   const pallette = asObject(color.pallette)
@@ -51,7 +50,6 @@ export default function ColorListItem({ color, editing, pallettes, pallettesStat
             {color.hexcode !== undefined && <code>{hex ? hex.toUpperCase() : toText(color.hexcode)}</code>}
             {color.opacity !== undefined && <span>{toText(color.opacity)}% opacity</span>}
             {palletteName && <span>in {palletteName}</span>}
-            {created && <span className="created-date">Created {created}</span>}
           </p>
           {types.length > 0 && (
             <ul className="tags" aria-label="Color types">

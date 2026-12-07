@@ -5,7 +5,6 @@
 // - After a reload, the saved login is checked with GET /auth/me before a page shows.
 // - When the token runs out, you're logged out right then, not on your next click.
 // Auth Reducer manages state
-import { useRouter } from 'next/navigation'
 import { startTransition, use, useCallback, useEffect, useMemo, useReducer, type ReactNode } from 'react'
 import { browser } from 'react-dom'
 import { getMe, login as loginRequest } from '../api/auth'
@@ -24,10 +23,8 @@ const LONGEST_TIMER = 2 ** 31 - 1
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   // The saved login is in localStorage, and only the browser has that. When Next.js
-  // builds the page on the server this waits (the LoadingScreen shows instead), and
-  // the browser renders the app.
+  // builds the page on the server this waits, and the browser renders the app.
   use(browser('The login is saved in localStorage.'))
-  const router = useRouter()
 
   // The saved session (if there is one) is read once, when the app opens.
   const [state, dispatch] = useReducer(authReducer, null, () => {
@@ -83,22 +80,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (isUnauthorized(error)) logout(EXPIRED)
   }, [logout])
 
-  // POST /auth/login, then save the token and user. goTo is the page to show next:
-  // the login and the page change render together, so the old page never shows the new login.
-  const login = useCallback(async (username: string, password: string, goTo?: string) => {
+  // POST /auth/login, then save the token and user. showNext opens the next page: the login
+  // and the page change render together, so the old page never shows the new login.
+  const login = useCallback(async (username: string, password: string, showNext?: () => void) => {
     const { token: newToken, data: loggedIn } = await loginRequest(username, password)
     saveSession({ token: newToken, user: loggedIn })
     startTransition(() => {
       dispatch({ type: 'LOGGED_IN', token: newToken, user: loggedIn })
-      if (goTo) router.replace(goTo)
+      showNext?.()
     })
     return loggedIn
-  }, [router])
+  }, [])
 
   // Sign up with POST /users, then log in with the same username and password.
-  const register = useCallback(async (fields: NewUser, goTo?: string) => {
+  const register = useCallback(async (fields: NewUser, showNext?: () => void) => {
     await createUser(fields)
-    return login(fields.username, fields.password, goTo)
+    return login(fields.username, fields.password, showNext)
   }, [login])
 
   // Keep the saved session in step when the user changes, here or from the search page.

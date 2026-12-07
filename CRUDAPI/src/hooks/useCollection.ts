@@ -3,7 +3,6 @@
 // The Pallettes and Colors pages:
 // a list from the database that the search bar queries, loaded again after every create, edit and delete, so it always shows what's in the database.
 // The state lives in collectionReducer.
-import { useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { getList, sendChange } from '../api/collections'
 import { errorMessage, isCancelled } from '../api/errors'
@@ -16,6 +15,7 @@ import { paginationOf } from '../utils/format'
 import { normalizePath, routeOf, setPageParam } from '../utils/paths'
 import { readJSON, writeJSON } from '../utils/storage'
 import { collectionKey } from '../utils/storageKeys'
+import { clearPageState, usePageState } from './useNavigate'
 
 const isSuccess = (status: number) => status >= 200 && status < 300
 
@@ -35,11 +35,11 @@ export function inCollection(path: string, route: string): boolean {
 
 export function useCollection({ route, defaultQuery }: { route: CollectionRoute; defaultQuery: string }) {
   const { user } = useAuth()
-  // A link can send a search in the address, like a pallette's colors: /colors?query=colors%3Fpallette%3D...
-  const linkQuery = useSearchParams().get('query')
+  const { query: linkQuery } = usePageState()
   const storageKey = collectionKey(route, user?.id)
 
-  // Start with the search a link sent, the last one used on this page, or the default one.
+  // Start with the search a link sent (like a pallette's colors), the last one
+  // used on this page, or the default one.
   const [state, dispatch] = useReducer(collectionReducer, null, () => {
     const first = [linkQuery, readJSON(storageKey)].find(
       (query): query is string => typeof query === 'string' && inCollection(query, route),
@@ -58,9 +58,9 @@ export function useCollection({ route, defaultQuery }: { route: CollectionRoute;
     writeJSON(storageKey, state.listPath)
   }, [storageKey, state.listPath])
 
-  // A link's search is only for this visit, so it comes off the address.
+  // A link's search is only for this visit, so it comes off the page's history entry.
   useEffect(() => {
-    if (linkQuery) window.history.replaceState(null, '', window.location.pathname)
+    if (linkQuery) clearPageState()
   }, [linkQuery])
 
   // GET the list. A newer search cancels one that's still going.

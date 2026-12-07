@@ -2,9 +2,9 @@
 
 // A user from /users or /auth: their initials, name, username and email.
 // Your own card says "You", and only you can edit your account.
-import Link from 'next/link'
 import { EDITABLE_FIELDS, pickFields } from '../../../utils/fields'
 import { initials, toText } from '../../../utils/format'
+import Link from '../../Link'
 import CardButton from './CardButton'
 import CardShell from './CardShell'
 import Facts from './Facts'

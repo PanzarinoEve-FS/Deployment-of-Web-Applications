@@ -1,8 +1,8 @@
 'use client'
 
 // Any page that doesn't exist.
-import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import Link from '../components/Link'
 
 export default function NotFoundPage() {
   const pathname = usePathname()

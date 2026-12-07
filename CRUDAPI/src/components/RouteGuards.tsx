@@ -3,26 +3,22 @@
 // Route guards for the pages in src/app: each page.tsx wraps its page in one.
 // While a saved login is being checked after a page load, they all show a spinner,
 // so the wrong page never flashes up first.
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { usePathname } from 'next/navigation'
 import { useEffect, type ReactNode } from 'react'
 import { useAuth } from '../context/useAuth'
+import { useNavigate, usePageState } from '../hooks/useNavigate'
 import LoadingScreen from './LoadingScreen'
 
-// The page to go back to after logging in, from ?from= in the address, like "/profile".
-// Only a page on this site counts, so a link can't send you to another site.
-export function returnPath(from: string | null): string | null {
-  return from && from.startsWith('/') && !from.startsWith('//') && !from.startsWith('/\\') ? from : null
-}
-
-// Like react-router's <Navigate replace>: go to another page, with a spinner until it's there.
-function Redirect({ to }: { to: string }) {
-  const router = useRouter()
+// Like react-router's <Navigate replace>: goes to another page right away.
+// from is the page Login should come back to.
+function Navigate({ to, from }: { to: string; from?: string }) {
+  const navigate = useNavigate()
 
   useEffect(() => {
-    router.replace(to)
-  }, [router, to])
+    navigate(to, { replace: true, state: { from } })
+  }, [navigate, to, from])
 
-  return <LoadingScreen />
+  return null
 }
 
 // Search, Pallettes and Colors are open to guests too. They just wait for a saved login
@@ -38,24 +34,19 @@ export function CheckLogin({ children }: { children: ReactNode }) {
 export function RequireAuth({ children }: { children: ReactNode }) {
   const { status } = useAuth()
   const pathname = usePathname()
-  const search = useSearchParams().toString()
 
   if (status === 'checking') return <LoadingScreen message="Checking your login…" />
-  if (status !== 'authenticated') {
-    const from = `${pathname}${search ? `?${search}` : ''}`
-    return <Redirect to={`/login?from=${encodeURIComponent(from)}`} />
-  }
+  if (status !== 'authenticated') return <Navigate to="/login" from={`${pathname}${window.location.search}`} />
   return <>{children}</>
 }
 
 // Login and Register are only for guests. Someone who's logged in goes on to the
-// page they wanted, or the search page. (Logging in on one of them goes to the
-// next page together with the login, so this never redirects at the same time.)
+// page they wanted, or the search page.
 export function GuestOnly({ children }: { children: ReactNode }) {
   const { status } = useAuth()
-  const from = returnPath(useSearchParams().get('from'))
+  const { from } = usePageState()
 
   if (status === 'checking') return <LoadingScreen message="Checking your login…" />
-  if (status === 'authenticated') return <Redirect to={from ?? '/search'} />
+  if (status === 'authenticated') return <Navigate to={from ?? '/search'} />
   return <>{children}</>
 }

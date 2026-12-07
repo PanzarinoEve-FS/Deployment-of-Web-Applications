@@ -2,10 +2,10 @@
 
 // The bar across the top: the app name, the pages, who's logged in,
 // and a dot that shows if the server is up.
-import Link from 'next/link'
-import { apiRoot } from '../config'
+import { apiLabel } from '../config'
 import { useAuth } from '../context/useAuth'
 import { useServerStatus, type ServerStatus } from '../hooks/useServerStatus'
+import Link from './Link'
 import Logo from './Logo'
 import NavLink from './NavLink'
 
@@ -42,7 +42,8 @@ export default function NavBar() {
       <div className="nav-end">
         <span className={`server-status server-${server}`} title={SERVER_TEXT[server]}>
           <span className="server-dot" aria-hidden="true" />
-          <span className="server-host">{apiRoot().replace(/^https?:\/\//, '')}</span>
+          {/* Just the host, like localhost:3000. */}
+          <span className="server-host">{apiLabel().replace(/^https?:\/\/|\/.*$/g, '')}</span>
           <span className="visually-hidden">{SERVER_TEXT[server]}</span>
         </span>
         {status === 'authenticated' && user && (

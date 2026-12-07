@@ -1,0 +1,14 @@
+[
+  {
+    "fname": "Eve",
+    "lname": "Panzarino",
+    "email": "eve@example.com",
+    "username": "eve"
+  },
+  {
+    "fname": "Bob",
+    "lname": "Jones",
+    "email": "bob@example.com",
+    "username": "bob"
+  }
+]

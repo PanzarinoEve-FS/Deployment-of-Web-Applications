@@ -3,11 +3,11 @@
 // The Search Colors page: every color in the database, searched with the search
 // bar or the pallette dropdown. The Create form makes a new one, and Edit and ×
 // next to each color change or delete it. The list loads again after every change.
-import Link from 'next/link'
 import type { ChangeEvent } from 'react'
 import CollectionShell from '../../components/collections/CollectionShell'
 import ColorListItem from '../../components/collections/ColorListItem'
 import ColorForm from '../../components/forms/ColorForm'
+import Link from '../../components/Link'
 import { LIST_PAGE_SIZE } from '../../config'
 import { useCollection } from '../../hooks/useCollection'
 import { usePalletteOptions } from '../../hooks/usePalletteOptions'

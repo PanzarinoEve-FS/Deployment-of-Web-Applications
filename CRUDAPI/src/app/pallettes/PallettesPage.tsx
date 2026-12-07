@@ -3,12 +3,12 @@
 // The Search Pallettes page: every pallette in the database, searched with the
 // search bar. The Create form makes a new one, and Edit and × next to each
 // pallette change or delete it. The list loads again after every change.
-import { useRouter } from 'next/navigation'
 import CollectionShell from '../../components/collections/CollectionShell'
 import PalletteListItem from '../../components/collections/PalletteListItem'
 import PalletteForm from '../../components/forms/PalletteForm'
 import { LIST_PAGE_SIZE } from '../../config'
 import { useCollection } from '../../hooks/useCollection'
+import { useNavigate } from '../../hooks/useNavigate'
 import type { FromServer, Pallette } from '../../types/api'
 import type { QuickQuery } from '../../utils/examples'
 import { asObject, toText } from '../../utils/format'
@@ -28,13 +28,13 @@ const EXAMPLES: QuickQuery[] = [
 const isDocument = (item: unknown): item is FromServer<Pallette> => asObject(item) !== null
 
 export default function PallettesPage() {
-  const router = useRouter()
+  const navigate = useNavigate()
   const collection = useCollection({ route: 'pallettes', defaultQuery: QUERY })
   const { state } = collection
 
   // Colors next to a pallette opens Search Colors with only that pallette's colors.
   function showColors(id: string) {
-    router.push(`/colors?query=${encodeURIComponent(`colors?pallette=${id}&sort=name&${page1}`)}`)
+    navigate('/colors', { state: { query: `colors?pallette=${id}&sort=name&${page1}` } })
   }
 
   const createForm = (

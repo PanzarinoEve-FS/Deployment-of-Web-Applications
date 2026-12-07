@@ -5,8 +5,7 @@
 // like http://localhost:3000/api. Next.js reads it when the app is built.
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL || '/api').replace(/\/+$/, '')
 
-// The API's whole address, like http://localhost:3000/api. It's shown in front of the
-// search bar ({localhost}:{port}/api/) and in the navbar. A path like /api needs this
+// The API's whole address, like http://localhost:3000/api. A path like /api needs this
 // site's address in front of it, and only the browser knows that.
 export function apiRoot(): string {
   if (typeof window === 'undefined') return API_URL
@@ -16,6 +15,12 @@ export function apiRoot(): string {
   } catch {
     return API_URL
   }
+}
+
+// The address the search bar and the navbar show. Heroku's is so long that there'd be no
+// room left to type, so a long one is shortened: …herokuapp.com/api
+export function apiLabel(): string {
+  return apiRoot().replace(/^https?:\/\/[^/]{20,}\.([^./]+\.[^./]+)(?=\/|$)/, '…$1')
 }
 
 // How many cards show on a page when the server sends every result at once (like /users).
