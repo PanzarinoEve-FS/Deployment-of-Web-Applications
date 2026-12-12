@@ -1,12 +1,13 @@
 # Deployment-of-Web-Applications
 
-A bare-bones static site built with [Next.js](https://nextjs.org) and served under `/app/`, next to a [Jekyll](https://jekyllrb.com) blog at the main URL. Both are deployed to GitHub Pages. The MERN app in `CRUDAPI/` is deployed to [Heroku](https://www.heroku.com), with its database on [MongoDB Atlas](https://www.mongodb.com/atlas).
+A bare-bones static site built with [Next.js](https://nextjs.org) and served under `/app/`, next to a [Jekyll](https://jekyllrb.com) blog at the main URL. Both are deployed to GitHub Pages. The MERN app in `CRUDAPI/` is deployed to [Heroku](https://www.heroku.com), with its database on [MongoDB Atlas](https://www.mongodb.com/atlas). The React Native demo in `my-app/`, made with [Expo](https://expo.dev), runs on phones in the Expo Go app, and its web version is on GitHub Pages too.
 
-| Apps             | URLs                                                                  |
-| ---------------- | --------------------------------------------------------------------- |
-| **Next.js site** | https://panzarinoeve-fs.github.io/Deployment-of-Web-Applications/app/ |
-| **Jekyll blog**  | https://panzarinoeve-fs.github.io/Deployment-of-Web-Applications/     |
-| **MERN app**     | https://deployment-of-web-applications-5bcb18db45cd.herokuapp.com/    |
+| Apps                  | URLs                                                                     |
+| --------------------- | ------------------------------------------------------------------------ |
+| **Next.js site**      | https://panzarinoeve-fs.github.io/Deployment-of-Web-Applications/app/    |
+| **Jekyll blog**       | https://panzarinoeve-fs.github.io/Deployment-of-Web-Applications/        |
+| **MERN app**          | https://deployment-of-web-applications-5bcb18db45cd.herokuapp.com/       |
+| **React Native demo** | https://panzarinoeve-fs.github.io/Deployment-of-Web-Applications/my-app/ |
 
 ## Module 1
 
@@ -45,10 +46,12 @@ A bare-bones static site built with [Next.js](https://nextjs.org) and served und
 | `jekyll/assets/image.png`      | The logo in the header                                            |
 | `jekyll/assets/favicon.ico`    | The browser-tab icon, made from the logo, with `favicon-32x32.png` and `apple-touch-icon.png` |
 | `jekyll/_config.yml`           | Blog settings: title, menu, footer content, post addresses        |
-| `.github/workflows/deploy.yml` | Builds both sites and deploys them to GitHub Pages on every push  |
+| `.github/workflows/deploy.yml` | Builds the blog, the Next.js site and the React Native demo's web version, and deploys them to GitHub Pages on every push |
 | `CRUDAPI/src/app/`             | The MERN app's pages (React with Next.js)                         |
 | `CRUDAPI/server/`              | The MERN app's API: Express routes, controllers and Mongoose models |
 | `CRUDAPI/server.ts`            | Starts one Node server for the API and the pages                  |
+| `my-app/App.tsx`               | The React Native demo's screen                                    |
+| `my-app/app.config.ts`         | Puts the demo's web version at `/my-app/` on GitHub Pages         |
 
 ## The blog
 
@@ -95,6 +98,24 @@ npm run dev
 Then open http://localhost:3000. The seed adds 7 pallettes, 105 colors and the demo account, `eve` / `password123`.
 
 `npm test` runs the automated tests, which are also from that class. They use their own MongoDB databases and delete them afterwards.
+
+## The React Native demo
+
+`my-app/` is a React Native app made with Expo's blank TypeScript template. To run it, install the [Expo Go](https://expo.dev/go) app on your phone, then from the repo root:
+
+```bash
+cd my-app
+npm install
+npx expo start
+```
+
+Scan the QR code with your phone's camera (iPhone) or with Expo Go (Android). Press `w` to open the web version in your browser instead.
+
+| Command                          | What it does                                |
+| -------------------------------- | ------------------------------------------- |
+| `npx expo start`                 | Start the dev server for phones and the web |
+| `npm run lint`                   | Check the code with ESLint                  |
+| `npx expo export --platform web` | Build the web version into `dist/`          |
 
 ## Run the Next.js site locally
 
@@ -158,7 +179,8 @@ Every push to `main` runs [`.github/workflows/deploy.yml`](.github/workflows/dep
 1. **Jekyll** builds `jekyll/` into `jekyll/_site/`, with the base URL set to the repo's Pages path, `/Deployment-of-Web-Applications`, so links and CSS work on github.io.
 2. **Next.js** builds the site at the repo root into `out/` as plain HTML, CSS and JavaScript, because `next.config.ts` sets `output: "export"`.
 3. `out/` is copied to `jekyll/_site/app/`.
-4. `jekyll/_site/` is published to GitHub Pages.
+4. **Expo** builds the web version of `my-app/` into `my-app/dist/`, which is copied to `jekyll/_site/my-app/`.
+5. `jekyll/_site/` is published to GitHub Pages.
 
 Heroku also deploys `CRUDAPI/` on every push to `main`. It runs the seed first, which adds the demo accounts if they're missing, and the pallettes if there aren't any. The database address and the login secret are Config Vars on Heroku, so they're never in the repo.
 
@@ -169,7 +191,7 @@ The repo's Pages source must be set to **GitHub Actions** (Settings â†’ Pages â†
 ### Things to know
 
 - GitHub Pages serves the site from a path named after the repo, `/Deployment-of-Web-Applications/`, and the path is case-sensitive. Renaming the repo moves the site to a new address, and the old address stops working.
-- `basePath` in `next.config.ts` is that path plus `/app`. The deploy workflow passes the path in `PAGES_BASE_PATH`, and the Jekyll build gets it the same way, so both sites follow a rename on their next deploy. Builds on your computer use the repo name written in `next.config.ts`, so update it there after a rename.
+- `basePath` in `next.config.ts` is that path plus `/app`. The deploy workflow passes the path in `PAGES_BASE_PATH`, and the Jekyll build gets it the same way, so both sites follow a rename on their next deploy. `my-app/app.config.ts` does the same with `/my-app`. Builds on your computer use the repo name written in `next.config.ts`, so update it there after a rename.
 - `next/link` adds the base path to links automatically, but `next/image` doesn't. For images in `public/`, start `src` with `process.env.BASE_PATH`, as `app/page.tsx` does.
 - A static export can't use Next.js features that need a server, such as cookies, redirects, Server Actions or image resizing. See [Unsupported features](https://nextjs.org/docs/app/guides/static-exports#unsupported-features) in the Next.js docs.
 

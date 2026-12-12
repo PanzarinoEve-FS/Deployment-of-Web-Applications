@@ -1,6 +1,8 @@
 @import "tailwindcss";
 /* The Module 2 MERN app in CRUDAPI/ has its own CSS, so Tailwind skips it. */
 @source not "../CRUDAPI";
+/* So does the React Native demo in my-app/. */
+@source not "../my-app";
 
 :root {
   --background: #ffffff;

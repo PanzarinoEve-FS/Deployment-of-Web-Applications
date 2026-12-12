@@ -30,5 +30,5 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts"
   ],
-  "exclude": ["node_modules", "CRUDAPI"]
+  "exclude": ["node_modules", "CRUDAPI", "my-app"]
 }

@@ -1,6 +1,7 @@
 # Builds the Jekyll site in jekyll/ for the root of the site, builds the
 # Next.js site at the repo root as a static export and adds it under /app/,
-# then publishes the result to GitHub Pages.
+# builds the web version of the React Native demo in my-app/ and adds it under
+# /my-app/, then publishes the result to GitHub Pages.
 name: Deploy to GitHub Pages
 
 on:
@@ -53,6 +54,10 @@ jobs:
         with:
           node-version: 24
           cache: npm
+          # Both projects' lockfiles, so a change to either one refreshes the cache.
+          cache-dependency-path: |
+            package-lock.json
+            my-app/package-lock.json
 
       - name: Install Next.js dependencies
         run: npm ci
@@ -67,6 +72,20 @@ jobs:
       # Runs after the Jekyll build because Jekyll empties jekyll/_site/ first.
       - name: Add Next.js site under /app/
         run: cp -R out jekyll/_site/app
+
+      - name: Install React Native demo dependencies
+        working-directory: my-app
+        run: npm ci
+
+      - name: Build React Native demo for the web
+        working-directory: my-app
+        run: npx expo export --platform web
+        env:
+          # app.config.ts adds /my-app to this, like next.config.ts does with /app.
+          PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+
+      - name: Add React Native demo under /my-app/
+        run: cp -R my-app/dist jekyll/_site/my-app
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5

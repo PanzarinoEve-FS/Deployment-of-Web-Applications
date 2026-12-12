@@ -17,6 +17,8 @@ const eslintConfig = defineConfig([
     "jekyll/**",
     // The Module 2 MERN app is its own project with its own ESLint config.
     "CRUDAPI/**",
+    // So is the React Native demo.
+    "my-app/**",
   ]),
 ]);
 
