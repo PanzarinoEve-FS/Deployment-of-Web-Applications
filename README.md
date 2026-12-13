@@ -1,13 +1,13 @@
 # Deployment-of-Web-Applications
 
-A bare-bones static site built with [Next.js](https://nextjs.org) and served under `/app/`, next to a [Jekyll](https://jekyllrb.com) blog at the main URL. Both are deployed to GitHub Pages. The MERN app in `CRUDAPI/` is deployed to [Heroku](https://www.heroku.com), with its database on [MongoDB Atlas](https://www.mongodb.com/atlas). The React Native demo in `my-app/`, made with [Expo](https://expo.dev), runs on phones in the Expo Go app, and its web version is on GitHub Pages too.
+A bare-bones static site built with [Next.js](https://nextjs.org) and served under `/app/`, next to a [Jekyll](https://jekyllrb.com) blog at the main URL. Both are deployed to GitHub Pages. The MERN app in `CRUDAPI/` is deployed to [Heroku](https://www.heroku.com), with its database on [MongoDB Atlas](https://www.mongodb.com/atlas). The React Native app in `my-app/`, made with [Expo](https://expo.dev), runs on iPhone and Android in the Expo Go app, and its web version is on GitHub Pages too.
 
-| Apps                  | URLs                                                                     |
-| --------------------- | ------------------------------------------------------------------------ |
-| **Next.js site**      | https://panzarinoeve-fs.github.io/Deployment-of-Web-Applications/app/    |
-| **Jekyll blog**       | https://panzarinoeve-fs.github.io/Deployment-of-Web-Applications/        |
-| **MERN app**          | https://deployment-of-web-applications-5bcb18db45cd.herokuapp.com/       |
-| **React Native demo** | https://panzarinoeve-fs.github.io/Deployment-of-Web-Applications/my-app/ |
+| Apps                 | URLs                                                                     |
+| -------------------- | ------------------------------------------------------------------------ |
+| **Next.js site**     | https://panzarinoeve-fs.github.io/Deployment-of-Web-Applications/app/    |
+| **Jekyll blog**      | https://panzarinoeve-fs.github.io/Deployment-of-Web-Applications/        |
+| **MERN app**         | https://deployment-of-web-applications-5bcb18db45cd.herokuapp.com/       |
+| **React Native app** | https://panzarinoeve-fs.github.io/Deployment-of-Web-Applications/my-app/ |
 
 ## Module 1
 
@@ -28,6 +28,14 @@ A bare-bones static site built with [Next.js](https://nextjs.org) and served und
 | **2.7 Discussion: How We Got Here**                            | https://panzarinoeve-fs.github.io/Deployment-of-Web-Applications/posts/how-we-got-here/                              |
 | **2.9 Assignment: CRUD API Deployment**                        | https://deployment-of-web-applications-5bcb18db45cd.herokuapp.com/                                                   |
 
+## Module 3
+
+| Work                                                                | URLs                                                                                                                         |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| **Module 3 page**                                                   | https://panzarinoeve-fs.github.io/Deployment-of-Web-Applications/module-3/                                                   |
+| **3.5 Exercise: Platforms and Connection Status**                   | https://panzarinoeve-fs.github.io/Deployment-of-Web-Applications/my-app/                                                     |
+| **3.6 Exercise: React Native App for iPhone, Android and the Web**  | https://panzarinoeve-fs.github.io/Deployment-of-Web-Applications/posts/one-react-native-app-for-iphone-android-and-the-web/ |
+
 ## What's where
 
 | Path                           | What it is                                                        |
@@ -46,12 +54,11 @@ A bare-bones static site built with [Next.js](https://nextjs.org) and served und
 | `jekyll/assets/image.png`      | The logo in the header                                            |
 | `jekyll/assets/favicon.ico`    | The browser-tab icon, made from the logo, with `favicon-32x32.png` and `apple-touch-icon.png` |
 | `jekyll/_config.yml`           | Blog settings: title, menu, footer content, post addresses        |
-| `.github/workflows/deploy.yml` | Builds the blog, the Next.js site and the React Native demo's web version, and deploys them to GitHub Pages on every push |
+| `.github/workflows/deploy.yml` | Builds the blog, the Next.js site and the React Native app's web version, and deploys them to GitHub Pages on every push |
 | `CRUDAPI/src/app/`             | The MERN app's pages (React with Next.js)                         |
 | `CRUDAPI/server/`              | The MERN app's API: Express routes, controllers and Mongoose models |
 | `CRUDAPI/server.ts`            | Starts one Node server for the API and the pages                  |
-| `my-app/App.tsx`               | The React Native demo's screen                                    |
-| `my-app/app.config.ts`         | Puts the demo's web version at `/my-app/` on GitHub Pages         |
+| `my-app/`                      | The React Native app. Its files are listed in [The React Native app](#the-react-native-app) |
 
 ## The blog
 
@@ -99,9 +106,18 @@ Then open http://localhost:3000. The seed adds 7 pallettes, 105 colors and the d
 
 `npm test` runs the automated tests, which are also from that class. They use their own MongoDB databases and delete them afterwards.
 
-## The React Native demo
+## The React Native app
 
-`my-app/` is a React Native app made with Expo's blank TypeScript template. To run it, install the [Expo Go](https://expo.dev/go) app on your phone, then from the repo root:
+`my-app/` is a phone app for the same CRUD API as the MERN app, made with React Native and [Expo](https://expo.dev) (Expo SDK 58, React Native 0.88, React 19 and TypeScript). It shows the colors, color pallettes, users and geo data from the API on Heroku. The same code runs on iPhone and Android in the Expo Go app, and on the web at `/my-app/` on GitHub Pages.
+
+- **Five screens:** Home, Colors, Color Pallettes, Users and Geo Data. Each list is a grid of cards, 12 to a page, with page links under it.
+- **A query bar like Postman's** at the top of every screen. Pick GET, POST, PUT or DELETE, type a path like `colors?sort=-name&page=2`, and press Search or Send. A GET opens the results on a new screen. A POST, PUT or DELETE shows the API's answer under the bar: the status, the time, the message and any field errors.
+- **Geo Data** shows Orlando's live weather while nothing is saved, with a button that saves it to the database.
+- **A status bar at the bottom** shows the platform (iOS, Android or Web) and whether the app is online. When it's offline, the bar turns red, and the buttons that need the internet turn off.
+
+### Run it locally
+
+Requires Node.js 22.13 or newer (the deploy uses 24). Install the [Expo Go](https://expo.dev/go) app on your phone, then from the repo root:
 
 ```bash
 cd my-app
@@ -109,13 +125,162 @@ npm install
 npx expo start
 ```
 
-Scan the QR code with your phone's camera (iPhone) or with Expo Go (Android). Press `w` to open the web version in your browser instead.
+Scan the QR code with your phone's camera (iPhone) or with Expo Go (Android). The phone and the computer need to be on the same Wi-Fi.
 
-| Command                          | What it does                                |
-| -------------------------------- | ------------------------------------------- |
-| `npx expo start`                 | Start the dev server for phones and the web |
-| `npm run lint`                   | Check the code with ESLint                  |
-| `npx expo export --platform web` | Build the web version into `dist/`          |
+Press `w` to open the web version at http://localhost:8081. Keep the web version on port 8081: the API only lets browsers on `localhost:8081`, `localhost:5173` and GitHub Pages read its answers (CORS). That list is the `CLIENT_URL` config var on Heroku. Phones aren't affected, because CORS only applies to browsers.
+
+| Command                      | What it does                                                           |
+| ---------------------------- | ---------------------------------------------------------------------- |
+| `npx expo start`             | Start the dev server for phones and the web                            |
+| `npm run lint`               | Check the code with ESLint                                             |
+| `npx tsc --noEmit`           | Check the TypeScript types                                             |
+| `npm run export:web`         | Build the web version into `dist/`, with an `.html` copy for each list |
+| `npx expo install <package>` | Add a package, at the version that works with Expo SDK 58              |
+
+### What's where in `my-app/`
+
+| Path                     | What it is                                                                                         |
+| ------------------------ | -------------------------------------------------------------------------------------------------- |
+| `App.tsx`                | The root of the app: the stack navigator, the header, the status bar and the offline check         |
+| `AppStyles.tsx`          | `App.tsx`'s styles, with the platform checks for exercise 3.5                                      |
+| `index.ts`               | Starts the app                                                                                     |
+| `app.json`               | Expo settings: the name, icons, link scheme and web output                                         |
+| `app.config.ts`          | Puts the web version at `/my-app/` on GitHub Pages                                                 |
+| `src/navigation/`        | The routes and the four lists (`routes.ts`), web addresses (`linking.ts`), and focus on each new page's heading (`focus.ts`) |
+| `src/screens/`           | One file per screen: Home, Colors, Pallettes, Users and Geo Data                                   |
+| `src/components/`        | The header and its list links, headings, the query bar, method menu, JSON box, card grid, page links, live weather, skip link, route announcer, and loading and error messages |
+| `src/components/cards/`  | A card for each list, and the parts they share: the frame, buttons, color swatches and label/value rows |
+| `src/hooks/`             | `useApi` and `useApiList` load data from the API. `useOffline` tells each button when the app is offline |
+| `src/constants/`         | The API address, the methods and their colors, the fonts, example bodies, page margins and the icons |
+| `src/utils/`             | Helpers for requests, paths and query strings, page numbers, formatting and accessibility          |
+| `public/icons/`          | The search and send icons                                                                          |
+| `scripts/web-routes.mjs` | Runs after the web build and copies `index.html` for each list, so GitHub Pages can open `/my-app/colors` |
+
+### How I built it
+
+#### Components instead of HTML
+
+React Native uses React components, state and hooks, like my Next.js apps, but there's no HTML. Screens are built from `View`, `Text`, `Pressable`, `TextInput` and `FlatList`, which turn into real iPhone and Android views. On the web, React Native for Web turns the same components into HTML.
+
+Styles are JavaScript objects made with `StyleSheet.create`, and every `View` is a flexbox. The colors and fonts are shared constants in `src/constants/theme.ts`, taken from the MERN app's CSS. There's no CSS grid, so `ResourceGrid.tsx` measures the screen and fits as many columns as it can, with each card at least 240px wide and 16px gaps between them. It hands that number to a `FlatList` as `numColumns`. The header's four links are a `FlatList` with four columns.
+
+#### Navigation: a stack of screens
+
+I used React Navigation's native stack navigator. Each new screen opens on top of the last one, and Back shows the one underneath: the browser's Back button, Android's back button, or a swipe on an iPhone. Here's the navigator in `App.tsx`, shortened:
+
+```tsx
+<Stack.Navigator initialRouteName="Home" screenOptions={{ headerShown: false }}>
+  <Stack.Screen name="Home" component={HomeScreen} />
+  <Stack.Screen name="Colors" component={ColorsScreen} />
+  <Stack.Screen name="Pallettes" component={PallettesScreen} />
+  <Stack.Screen name="Users" component={UsersScreen} />
+  <Stack.Screen name="GeoData" component={GeoDataScreen} />
+</Stack.Navigator>
+```
+
+- `headerShown: false` turns off the stack's own title bar, because the app has its own header.
+- A search opens its results as a new screen with `StackActions.push`, so Back goes to the screen before it.
+- The page links change the open screen's `query` with `CommonActions.setParams`, instead of adding a screen.
+- The name in the header goes back down the stack to Home with `StackActions.popTo('Home')`.
+- `src/navigation/routes.ts` has the route names, their types, and a `PAGES` table with each list's title, web path and API route.
+- The header and the status bar are outside the stack, so they can't ask the navigator which screen is open. A `navigationRef` on the `NavigationContainer` lets `App.tsx` read the route after every move, and the header marks its link.
+
+#### Web addresses
+
+On the web, every screen has its own address, like `/my-app/colors?sort=-name&page=2`. You can share it, refresh it or open it in a new tab, and the tab's title follows along ("Colors, page 2 · Eve Panzarino").
+
+- `src/navigation/linking.ts` turns an address into screens and back. It keeps the query string exactly as typed, because the API runs `sort`, `limit` and the rest in the order they're written. A list opened from its address has Home under it, so Back leads home from there too.
+- GitHub Pages can only send files that exist, and the web build is a single `index.html`. So `npm run export:web` runs `scripts/web-routes.mjs` after the build, which copies `index.html` to `colors.html`, `pallettes.html`, `users.html` and `geo-data.html`. Pages serves `/my-app/colors` from `colors.html`, and the app opens the Colors screen.
+- `app.config.ts` sets the web build's base URL to the Pages path plus `/my-app`, so every file loads from the right place. The deploy passes the path in `PAGES_BASE_PATH`, like it does for the Next.js site.
+
+#### Data from the API
+
+- `API_URL` in `src/constants/api.ts` is the Heroku API. To use another copy of the API, set `EXPO_PUBLIC_API_URL` before `npx expo start`. On a phone, use your computer's address instead of `localhost` (like `http://192.168.1.5:3000/api`), because `localhost` on a phone is the phone itself. For the web version, that API's `CLIENT_URL` has to include `http://localhost:8081`.
+- When the app opens, `App.tsx` checks that the API answers and logs its answer to the console.
+- The `useApi` hook calls `fetch` in a `useEffect` and keeps track of loading, errors and the last data that loaded. When the address changes, it cancels the old request with an `AbortController`, so an old answer can't show up over a new one. `retry()` loads it again.
+- Each list screen gives `ResourceGrid` its path and query string. `ResourceGrid` shows the cards, a count like "12 of 105 colors", the page links, or a loading or error message with a Try again button.
+- Each list has its own card. A color has a swatch, with a checkerboard behind it when it's see-through. A pallette has a strip of its colors, a user has their initials, and a place has its weather.
+
+#### The query bar and the method menu
+
+- The method button opens a dropdown: GET in green, POST in yellow, PUT in blue and DELETE in orange. The shades are dark enough for WCAG AA contrast (4.5:1) on white. The menu is a transparent `Modal`. The button finds where it is with `measureInWindow`, and the menu opens right under it.
+- Before anything is sent, the bar checks the path. It has to start with a list, PUT and DELETE need an ID, and GET and POST can't have one. A mistake shows in red under the bar.
+- A GET opens the results on a new screen. A POST, PUT or DELETE is sent with `fetch`, with a JSON body for POST and PUT. The answer shows under the bar with a colored edge: green for 2xx, brown for 4xx, and red for 5xx or no connection. If the change was to the list on screen, the list reloads.
+- POST and PUT get a JSON box with "Use an example" and "Format" buttons, and a warning when the JSON isn't valid. It turns curly quotes into straight ones as you type, because an iPhone keyboard types curly quotes and JSON only accepts straight ones.
+- On a phone, press and hold an ID on a card to copy it for a PUT or DELETE. The values are `selectable` text.
+
+#### Checking the platform (exercise 3.5)
+
+`Platform.OS` says where the app is running: `'ios'`, `'android'` or `'web'`. `AppStyles.tsx` uses it to style the status bar at the bottom of the app. Here it is, shortened:
+
+```tsx
+export const isIOS = Platform.OS === 'ios';
+
+statusBar: {
+  borderTopWidth: 1,
+  ...Platform.select({
+    ios: { shadowColor: colors.ink, shadowOffset: { width: 0, height: -2 }, shadowOpacity: 0.15, shadowRadius: 4 },
+    android: { elevation: 8 },
+    default: {},
+  }),
+},
+platform: {
+  borderRadius: isIOS ? 10 : 0,
+},
+statusText: {
+  fontWeight: isIOS ? '600' : '400',
+},
+```
+
+`App.tsx` puts the platform's name in the bar. `PLATFORM_NAME` is iOS, Android or Web, from `Platform.OS`.
+
+- **iPhone:** a shadow above the bar, a rounded box around the platform's name, and semi-bold text.
+- **Android:** `elevation` for the shadow, and a square box.
+- **Web:** no shadow, just the black line above the bar, and a square box like Android's.
+
+Other places where the platforms differ:
+
+- `src/constants/icons.ts` is for phones, and `icons.web.ts` is for the web. The bundler picks the `.web.ts` file when it builds the web version.
+- A browser can try a list of fonts, but a phone needs one font it already has. `Platform.select` in `theme.ts` picks Georgia and Futura on an iPhone, and serif and sans-serif on Android.
+- On a phone, dragging a list closes the keyboard (`keyboardDismissMode="on-drag"`). On the web, every scroll counts as a drag, which took the cursor out of the query bar, so it's `'none'` there.
+- On the web, Enter keeps the cursor in the query bar (`blurOnSubmit={false}`). On a phone, the keyboard closes so you can see the answer.
+- The method menu's `Modal` doesn't use `statusBarTranslucent`. On some Android phones, it moved the menu up over the button by the height of the status bar.
+
+#### Checking the connection (exercise 3.5)
+
+`expo-network`'s `useNetworkState()` hook keeps track of the connection:
+
+```tsx
+const network = useNetworkState();
+const offline = network.isConnected === false || network.isInternetReachable === false;
+```
+
+`App.tsx` shares `offline` with every button through React context (`OfflineContext` and the `useOffline()` hook), so it doesn't have to be passed through every screen as a prop. When the app is offline, the status bar turns red and says "Offline: buttons are off". The Search and Send button, the list links, the page links and the card buttons fade out and stop working, since they all need the internet. While the check is still running, `isConnected` is `undefined`, which doesn't count as offline, so the bar doesn't flash red when the app opens.
+
+#### Accessibility
+
+- Roles become real HTML on the web: `role="main"` becomes `<main>`, `role="navigation"` becomes `<nav>`, `role="heading"` with `aria-level` becomes `<h1>` to `<h6>`, `role="article"` becomes `<article>`, and `role="list"` becomes `<ul>`.
+- On the web, the first Tab shows a "Skip to main content" link. Each new page moves the focus to its `<h1>`, and a hidden live region reads its name out.
+- On the web, the method menu works with the keyboard like a WAI-ARIA menu button: the arrow keys, Home, End, letters, Enter, Space, Escape and Tab. On a phone, screen readers read it as a group of radio buttons.
+- Answers, loading messages and the connection status are live regions, so screen readers read them out when they change. iPhones don't have live regions, so the app also calls `AccessibilityInfo.announceForAccessibility` there.
+- The open list and page number are marked with `aria-current` on the web and `aria-selected` on phones, because React Native has no `aria-current`.
+- Color swatches have labels, like "#FF4500 at 50%", and the text colors were picked to pass WCAG AA contrast.
+
+#### Icons
+
+The search and send icons are two SVG files from [Font Awesome Free](https://fontawesome.com/license/free) (CC BY 4.0), saved in `public/icons/`, instead of a whole icon library. A phone app has no website to load them from, so on phones `require()` builds them into the app. On the web, the site serves them as files. `expo-image` draws them on all three platforms.
+
+### Changes from Expo's blank TypeScript template
+
+The app started as Expo's blank TypeScript template. Changes since then:
+
+- `App.tsx`: replaced the template's one screen with the navigator, the header and the status bar.
+- Added `AppStyles.tsx`, `src/`, `public/icons/` and `scripts/web-routes.mjs`.
+- `package.json`: added React Navigation (`@react-navigation/native`, `@react-navigation/native-stack`, `react-native-screens` and `react-native-safe-area-context`), `expo-network`, `expo-image` and `expo-linking`, and the `dev` and `export:web` scripts.
+- `app.json`: added the `myapp` link scheme, single-page web output and the `expo-image` plugin.
+- `app.config.ts`: added, for the `/my-app/` base URL.
+- `tsconfig.json`: added the `@/` shortcut for `src/`.
+- `AGENTS.md`: the navigation part now describes React Navigation instead of Expo Router.
 
 ## Run the Next.js site locally
 
@@ -179,12 +344,12 @@ Every push to `main` runs [`.github/workflows/deploy.yml`](.github/workflows/dep
 1. **Jekyll** builds `jekyll/` into `jekyll/_site/`, with the base URL set to the repo's Pages path, `/Deployment-of-Web-Applications`, so links and CSS work on github.io.
 2. **Next.js** builds the site at the repo root into `out/` as plain HTML, CSS and JavaScript, because `next.config.ts` sets `output: "export"`.
 3. `out/` is copied to `jekyll/_site/app/`.
-4. **Expo** builds the web version of `my-app/` into `my-app/dist/`, which is copied to `jekyll/_site/my-app/`.
+4. **Expo** builds the web version of `my-app/` into `my-app/dist/` with `npm run export:web`, which adds a copy of `index.html` for each list (`colors.html` and so on). `my-app/dist/` is copied to `jekyll/_site/my-app/`.
 5. `jekyll/_site/` is published to GitHub Pages.
 
 Heroku also deploys `CRUDAPI/` on every push to `main`. It runs the seed first, which adds the demo accounts if they're missing, and the pallettes if there aren't any. The database address and the login secret are Config Vars on Heroku, so they're never in the repo.
 
-To redeploy the two sites without pushing, open the **Actions** tab, pick **Deploy to GitHub Pages**, and click **Run workflow**.
+To redeploy the GitHub Pages sites without pushing, open the **Actions** tab, pick **Deploy to GitHub Pages**, and click **Run workflow**.
 
 The repo's Pages source must be set to **GitHub Actions** (Settings → Pages → Build and deployment → Source). GitHub Actions also has to be able to run. If a deploy fails with "account is locked due to a billing issue", update the payment method in your GitHub billing settings and re-run it.
 
@@ -202,7 +367,7 @@ The repo's Pages source must be set to **GitHub Actions** (Settings → Pages �
 - In Jekyll pages and templates, build links with `relative_url`, for example `{{ "/about/" | relative_url }}`, so they include the `/Deployment-of-Web-Applications` prefix. A hardcoded leading `/` breaks on GitHub Pages.
 
 
-- Don't give any Jekyll page the `/app/` path. The Next.js site is copied there.
+- Don't give any Jekyll page the `/app/` or `/my-app/` path. The Next.js site and the React Native app's web version are copied there.
 
 
 - The blog's title, menu and footer are set in `jekyll/_config.yml`. The menu is `nav`. The footer shows `author`, `student_number`, `email`, `school_lines`, `course_dates`, `github_username`, `github_username_heading`, `github_links`, `footer_lines` and `course_modules`. Each module's `url` sets where its footer link goes.

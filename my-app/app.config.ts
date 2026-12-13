@@ -1,11 +1,16 @@
-// Adds to app.json. GitHub Pages serves the web version of this app at
-// /Deployment-of-Web-Applications/my-app/, so every file's address starts with that.
-// The deploy workflow sets PAGES_BASE_PATH to the repo's Pages path, so it
-// follows a rename of the repo. It only matters for `npx expo export`.
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
+/**
+ * The repo's GitHub Pages path.
+ * The deploy workflow sets PAGES_BASE_PATH, so this still works if the repo is renamed.
+ */
 const pagesPath = process.env.PAGES_BASE_PATH ?? '/Deployment-of-Web-Applications';
 
+/**
+ * Adds to app.json.
+ * GitHub Pages serves the web app at /Deployment-of-Web-Applications/my-app/,
+ * so every file's address starts with that. Only `npx expo export` uses it.
+ */
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...(config as ExpoConfig),
   experiments: {

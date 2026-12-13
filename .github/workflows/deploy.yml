@@ -79,7 +79,9 @@ jobs:
 
       - name: Build React Native demo for the web
         working-directory: my-app
-        run: npx expo export --platform web
+        # expo export, then a copy of index.html for each route (colors.html and
+        # so on), so an address like /my-app/colors opens that screen.
+        run: npm run export:web
         env:
           # app.config.ts adds /my-app to this, like next.config.ts does with /app.
           PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
