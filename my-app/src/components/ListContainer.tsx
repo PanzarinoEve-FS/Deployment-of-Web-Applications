@@ -77,6 +77,9 @@ export default function ListContainer({ data, current }: ListContainerProps) {
         extraData={{ fontSize, nameWidths, current }}
         numColumns={4}
         scrollEnabled={false}
+        // A link works on the first tap while the keyboard is up (and closes it).
+        // Without this, that tap would only close the keyboard.
+        keyboardShouldPersistTaps="handled"
         keyExtractor={item => item.id}
         renderItem={({ item }) => (
           <ListItem item={item} active={item.screen === current} fontSize={fontSize} minWidth={minWidthOf(item)} />

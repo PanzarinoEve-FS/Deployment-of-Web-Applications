@@ -1,5 +1,6 @@
 import { API_URL } from '@/constants/api';
 import { useApi } from '@/hooks/useApi';
+import { useChanges } from '@/hooks/useChanges';
 import { asObject, type JsonObject } from '@/utils/format';
 
 /** What came back for a list. */
@@ -34,7 +35,11 @@ function readList(body: JsonObject | null): ListResult {
   };
 }
 
-/** GETs a list from the API, like GET /api/colors?page=2&limit=12. */
+/**
+ * GETs a list from the API, like GET /api/colors?page=2&limit=12.
+ * It loads again after anything is saved or deleted (see useChanges).
+ */
 export function useApiList(path: string) {
-  return useApi(`${API_URL}/${path}`, readList);
+  const { version } = useChanges();
+  return useApi(`${API_URL}/${path}`, readList, version);
 }

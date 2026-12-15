@@ -24,7 +24,8 @@
       "output": "single"
     },
     "plugins": [
-      "expo-image"
+      "expo-image",
+      "expo-secure-store"
     ]
   }
 }

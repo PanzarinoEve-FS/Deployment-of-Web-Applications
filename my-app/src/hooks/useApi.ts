@@ -14,12 +14,15 @@ export type ApiState<T> =
  *
  * Make read outside the component, so it's the same function on every render.
  * (A new one each render would ask the API again on every render.)
+ *
+ * version comes from useChanges. When it goes up (something was saved or deleted),
+ * the address is asked for again, quietly: the old data stays on the screen until the new data comes.
  */
-export function useApi<T>(url: string, read: (body: JsonObject | null) => T) {
+export function useApi<T>(url: string, read: (body: JsonObject | null) => T, version = 0) {
   // "Try again" adds 1, which asks for the same address again.
   const [attempt, setAttempt] = useState(0);
-  // The newest answer, and which request (key) it was for.
-  const [answer, setAnswer] = useState<{ key: string; state: ApiState<T> } | null>(null);
+  // The newest answer, and which request (key and version) it was for.
+  const [answer, setAnswer] = useState<{ key: string; version: number; state: ApiState<T> } | null>(null);
   // The data from the newest answer that worked.
   // It stays while the next request loads or fails.
   const [lastData, setLastData] = useState<T | null>(null);
@@ -35,20 +38,25 @@ export function useApi<T>(url: string, read: (body: JsonObject | null) => T) {
       .then(body => {
         if (controller.signal.aborted) return;
         const data = read(body);
-        setAnswer({ key, state: { status: 'ready', data } });
+        setAnswer({ key, version, state: { status: 'ready', data } });
         setLastData(data);
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
-        setAnswer({ key, state: { status: 'error', message: errorText(error) } });
+        setAnswer({ key, version, state: { status: 'error', message: errorText(error) } });
       });
 
     return () => controller.abort();
-  }, [url, key, read]);
+  }, [url, key, read, version]);
 
   const retry = useCallback(() => setAttempt(count => count + 1), []);
 
   // Until this request answers, it's loading, even if an older answer is still stored.
-  const state: ApiState<T> = answer?.key === key ? answer.state : { status: 'loading' };
+  // The one exception: after a change, the last list for this same address stays until the new one comes.
+  const sameRequest = answer?.key === key;
+  const state: ApiState<T> =
+    sameRequest && (answer.version === version || answer.state.status === 'ready')
+      ? answer.state
+      : { status: 'loading' };
   return { state, lastData, retry };
 }

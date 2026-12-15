@@ -1,14 +1,16 @@
-import { CommonActions, useLinkProps } from '@react-navigation/native';
+import { CommonActions, useLinkProps, useNavigation } from '@react-navigation/native';
 import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { FlatList, Platform, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 
 import Heading from '@/components/Heading';
+import Notice from '@/components/Notice';
 import Pagination from '@/components/Pagination';
 import QueryBar from '@/components/QueryBar';
 import { ErrorMessage, Loading } from '@/components/Status';
 import { pageSide } from '@/constants/layout';
 import { colors, fonts } from '@/constants/theme';
 import { useApiList, type ListResult } from '@/hooks/useApiList';
+import { useChanges } from '@/hooks/useChanges';
 import { useOffline } from '@/hooks/useOffline';
 import { useHeadingRef } from '@/navigation/focus';
 import type { ListPage, ListScreenName, RootStackParamList } from '@/navigation/routes';
@@ -26,6 +28,16 @@ const GAP = 16;
  */
 type Cell = JsonObject | null;
 
+/** What the grid hands each card, along with its item. */
+export type CardHelpers = {
+  /**
+   * For a card's Delete button, after it worked.
+   * If that was the only card on a page after the first, the page before it opens,
+   * like the CRUD app does.
+   */
+  onDeleted: () => void;
+};
+
 type ResourceGridProps = {
   /** The list's title, its API route (like "colors") and what its items are called. */
   page: ListPage;
@@ -35,7 +47,9 @@ type ResourceGridProps = {
    */
   query?: string;
   /** Draws one card. */
-  renderCard: (item: JsonObject) => ReactElement;
+  renderCard: (item: JsonObject, helpers: CardHelpers) => ReactElement;
+  /** Under the title: the New button and the quick searches. */
+  toolbar?: ReactNode;
   /**
    * What to show while nothing is saved yet, instead of "No colors yet."
    * cardWidth is how wide one card in the grid is, and refresh loads the list again.
@@ -49,7 +63,8 @@ type ResourceGridProps = {
  * On the web it reads like a page: the query bar, an `<h1>`, the cards
  * (each one an `<article>` with an `<h2>`), and then a `<nav>` of page links.
  */
-export default function ResourceGrid({ page, query, renderCard, renderEmpty }: ResourceGridProps) {
+export default function ResourceGrid({ page, query, renderCard, renderEmpty, toolbar }: ResourceGridProps) {
+  const navigation = useNavigation();
   const [width, setWidth] = useState(0);
   const listRef = useRef<FlatList<Cell>>(null);
   // The <h1>, so the focus can move to it when a new page opens.
@@ -67,6 +82,26 @@ export default function ResourceGrid({ page, query, renderCard, renderEmpty }: R
   useEffect(() => {
     listRef.current?.scrollToOffset({ offset: 0, animated: false });
   }, [requestPath]);
+
+  // The message on top of the list, like "POST /colors: 201 Created. Color created".
+  // A new one scrolls back up, so it can be seen.
+  const { notices, showNotice } = useChanges();
+  const notice = notices[page.name] ?? null;
+  useEffect(() => {
+    if (notice) listRef.current?.scrollToOffset({ offset: 0, animated: true });
+  }, [notice]);
+
+  // A message is about what was just done, so it goes away once you leave the list
+  // (for a form, another screen or Home), and doesn't show up again the next time it opens.
+  // A form leaves its message after that, for when it comes back here.
+  useEffect(() => {
+    const clear = () => showNotice(page.name, null);
+    const stopListening = navigation.addListener('blur', clear);
+    return () => {
+      stopListening();
+      clear();
+    };
+  }, [navigation, page.name, showNotice]);
 
   // How many columns fit, and how wide each card is.
   const side = pageSide(width);
@@ -92,6 +127,15 @@ export default function ResourceGrid({ page, query, renderCard, renderEmpty }: R
 
   // The query string for another page, like "page=3&limit=12". The rest of it stays the same.
   const queryFor = (next: number) => queryOf(setPageParam(requestPath, next));
+
+  // After the only card on page 3 is deleted, page 2 opens, since page 3 is gone.
+  const helpers: CardHelpers = {
+    onDeleted: () => {
+      if (items.length === 1 && pageNumber > 1) {
+        navigation.dispatch(CommonActions.setParams({ query: queryFor(pageNumber - 1) }));
+      }
+    },
+  };
 
   const plural = page.noun[1];
 
@@ -123,7 +167,7 @@ export default function ResourceGrid({ page, query, renderCard, renderEmpty }: R
         numColumns={columns}
         keyExtractor={(item, index) => (item ? `${toText(item._id ?? item.id)}-${index}` : `empty-${index}`)}
         renderItem={({ item }) => (
-          <View style={columns > 1 ? styles.cell : undefined}>{item ? renderCard(item) : null}</View>
+          <View style={columns > 1 ? styles.cell : undefined}>{item ? renderCard(item, helpers) : null}</View>
         )}
         // The space between cards: across a row, and between rows.
         columnWrapperStyle={columns > 1 ? styles.row : undefined}
@@ -153,6 +197,10 @@ export default function ResourceGrid({ page, query, renderCard, renderEmpty }: R
               ) : (
                 <Text style={styles.summary}> </Text>
               )}
+            </View>
+            {toolbar ? <View style={styles.toolbar}>{toolbar}</View> : null}
+            <View style={notice ? styles.notice : undefined}>
+              <Notice notice={notice} onClose={() => showNotice(page.name, null)} />
             </View>
           </View>
         }
@@ -245,6 +293,13 @@ const styles = StyleSheet.create({
   },
   header: {
     gap: 4,
+    marginBottom: 24,
+  },
+  toolbar: {
+    gap: 14,
+    marginBottom: 24,
+  },
+  notice: {
     marginBottom: 24,
   },
   summary: {

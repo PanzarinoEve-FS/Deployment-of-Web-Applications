@@ -5,8 +5,7 @@ import { useOffline } from '@/hooks/useOffline';
 
 /**
  * A spinner with a message, like the CRUD app's LoadingScreen.
- * role="status" reads the message out. The spinner itself is hidden from screen readers,
- * since the message already says what's happening.
+ * role="status" reads the message out. The spinner itself is hidden from screen readers, since the message already says what's happening.
  */
 export function Loading({ message }: { message: string }) {
   return (

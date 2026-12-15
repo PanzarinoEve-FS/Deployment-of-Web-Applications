@@ -3,16 +3,18 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useNetworkState } from 'expo-network';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { AccessibilityInfo, Platform, Text, View } from 'react-native';
+import { AccessibilityInfo, KeyboardAvoidingView, Platform, Text, View } from 'react-native';
 // React Native's own SafeAreaView is deprecated, so this library's is used instead.
 // It works on iPhone and Android, inside a SafeAreaProvider.
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
+import { AuthProvider } from '@/auth/AuthProvider';
 import Header from '@/components/Header';
 import RouteAnnouncer from '@/components/RouteAnnouncer';
 import SkipLink from '@/components/SkipLink';
 import { API_URL } from '@/constants/api';
 import { colors } from '@/constants/theme';
+import { ChangesProvider } from '@/hooks/useChanges';
 import { OfflineContext } from '@/hooks/useOffline';
 import { focusHeading } from '@/navigation/focus';
 import { linking } from '@/navigation/linking';
@@ -24,10 +26,15 @@ import {
   type RootStackParamList,
   type ScreenName,
 } from '@/navigation/routes';
+import ColorFormScreen from '@/screens/ColorFormScreen';
 import ColorsScreen from '@/screens/ColorsScreen';
 import GeoDataScreen from '@/screens/GeoDataScreen';
 import HomeScreen from '@/screens/HomeScreen';
+import LoginScreen from '@/screens/LoginScreen';
+import PalletteFormScreen from '@/screens/PalletteFormScreen';
 import PallettesScreen from '@/screens/PallettesScreen';
+import ProfileScreen from '@/screens/ProfileScreen';
+import RegisterScreen from '@/screens/RegisterScreen';
 import UsersScreen from '@/screens/UsersScreen';
 
 import styles, { isIOS } from './AppStyles';
@@ -113,63 +120,88 @@ export default function App() {
     <SafeAreaProvider>
       {/* Lets every button know when the app is offline, so it can turn itself off. */}
       <OfflineContext value={offline}>
-        <NavigationContainer
-          ref={navigationRef}
-          linking={linking}
-          theme={theme}
-          // The browser tab's title, like "Colors, page 2 · Eve Panzarino".
-          documentTitle={{ formatter: (_options, route) => `${screenTitle(route)} · Eve Panzarino` }}
-          onReady={onReady}
-          onStateChange={onStateChange}
-        >
-          {/* Keeps everything clear of the notch, the status bar and the home bar. */}
-          <SafeAreaView style={styles.container}>
-            {/* Web only: the first thing the Tab key reaches. */}
-            <SkipLink onPress={() => mainRef.current?.focus()} />
-
-            {/* <header>, with the name and the links to the lists. */}
-            <Header current={current} />
-
-            {/* <main>: the open screen shows here, under the header.
-                headerShown: false hides the stack's own title bar, since the header replaces it. */}
-            <View
-              ref={mainRef}
-              id="main"
-              role="main"
-              tabIndex={Platform.OS === 'web' ? -1 : undefined}
-              style={styles.screen}
+        {/* The messages and reloads after a save, and who's logged in.
+            Changes goes outside, so a new, changed or deleted account reloads the lists too. */}
+        <ChangesProvider>
+          <AuthProvider>
+            <NavigationContainer
+              ref={navigationRef}
+              linking={linking}
+              theme={theme}
+              // The browser tab's title, like "Colors, page 2 · Eve Panzarino".
+              documentTitle={{ formatter: (_options, route) => `${screenTitle(route)} · Eve Panzarino` }}
+              onReady={onReady}
+              onStateChange={onStateChange}
             >
-              <Stack.Navigator
-                initialRouteName="Home"
-                screenOptions={{ headerShown: false, contentStyle: styles.screenContent }}
-              >
-                <Stack.Screen name="Home" component={HomeScreen} options={{ title: 'CRUD API' }} />
-                <Stack.Screen name="Colors" component={ColorsScreen} options={{ title: PAGES.Colors.title }} />
-                <Stack.Screen name="Pallettes" component={PallettesScreen} options={{ title: PAGES.Pallettes.title }} />
-                <Stack.Screen name="Users" component={UsersScreen} options={{ title: PAGES.Users.title }} />
-                <Stack.Screen name="GeoData" component={GeoDataScreen} options={{ title: PAGES.GeoData.title }} />
-              </Stack.Navigator>
-            </View>
+              {/* On a phone, the app gets shorter while the keyboard is up, so a form's fields can scroll above it.
+              It's the outermost box, at the top of the screen, so it can tell how much the keyboard covers. */}
+              <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
+                {/* Keeps everything clear of the notch, the status bar and the home bar. */}
+                <SafeAreaView style={styles.container}>
+                  {/* Web only: the first thing the Tab key reaches. */}
+                  <SkipLink onPress={() => mainRef.current?.focus()} />
 
-            {/* <footer>: the status bar, with the platform and whether the app is online.
+                  {/* <header>, with the name and the links to the lists. */}
+                  <Header current={current} />
+
+                  {/* <main>: the open screen shows here, under the header.
+                headerShown: false hides the stack's own title bar, since the header replaces it. */}
+                  <View
+                    ref={mainRef}
+                    id="main"
+                    role="main"
+                    tabIndex={Platform.OS === 'web' ? -1 : undefined}
+                    style={styles.screen}
+                  >
+                    <Stack.Navigator
+                      initialRouteName="Home"
+                      screenOptions={{ headerShown: false, contentStyle: styles.screenContent }}
+                    >
+                      <Stack.Screen name="Home" component={HomeScreen} options={{ title: 'CRUD API' }} />
+                      <Stack.Screen name="Colors" component={ColorsScreen} options={{ title: PAGES.Colors.title }} />
+                      <Stack.Screen
+                        name="Pallettes"
+                        component={PallettesScreen}
+                        options={{ title: PAGES.Pallettes.title }}
+                      />
+                      <Stack.Screen name="Users" component={UsersScreen} options={{ title: PAGES.Users.title }} />
+                      <Stack.Screen name="GeoData" component={GeoDataScreen} options={{ title: PAGES.GeoData.title }} />
+                      {/* The forms to add or change a pallette or a color. */}
+                      <Stack.Screen name="PalletteForm" component={PalletteFormScreen} />
+                      <Stack.Screen name="ColorForm" component={ColorFormScreen} />
+                      {/* The account screens. */}
+                      <Stack.Screen name="Login" component={LoginScreen} options={{ title: 'Log in' }} />
+                      <Stack.Screen
+                        name="Register"
+                        component={RegisterScreen}
+                        options={{ title: 'Create an account' }}
+                      />
+                      <Stack.Screen name="Profile" component={ProfileScreen} options={{ title: 'Profile' }} />
+                    </Stack.Navigator>
+                  </View>
+
+                  {/* <footer>: the status bar, with the platform and whether the app is online.
                 Its conditional styles are in AppStyles.tsx. */}
-            <View role="contentinfo" style={[styles.statusBar, offline && styles.statusBarOffline]}>
-              <View style={[styles.platform, offline && styles.platformOffline]}>
-                <Text style={[styles.statusText, offline && styles.offline]}>{PLATFORM_NAME}</Text>
-              </View>
-              {/* role="status" reads out each change, like going offline. */}
-              <View role="status" aria-live="polite">
-                <Text style={[styles.statusText, offline ? styles.offline : !checking && styles.online]}>
-                  {offline ? OFFLINE_TEXT : checking ? 'Checking the connection…' : 'Online'}
-                </Text>
-              </View>
-            </View>
+                  <View role="contentinfo" style={[styles.statusBar, offline && styles.statusBarOffline]}>
+                    <View style={[styles.platform, offline && styles.platformOffline]}>
+                      <Text style={[styles.statusText, offline && styles.offline]}>{PLATFORM_NAME}</Text>
+                    </View>
+                    {/* role="status" reads out each change, like going offline. */}
+                    <View role="status" aria-live="polite">
+                      <Text style={[styles.statusText, offline ? styles.offline : !checking && styles.online]}>
+                        {offline ? OFFLINE_TEXT : checking ? 'Checking the connection…' : 'Online'}
+                      </Text>
+                    </View>
+                  </View>
 
-            {/* Web only: reads out the name of each page that opens. */}
-            <RouteAnnouncer message={announcement} />
-          </SafeAreaView>
-          <StatusBar style="auto" />
-        </NavigationContainer>
+                  {/* Web only: reads out the name of each page that opens. */}
+                  <RouteAnnouncer message={announcement} />
+                </SafeAreaView>
+              </KeyboardAvoidingView>
+              <StatusBar style="auto" />
+            </NavigationContainer>
+          </AuthProvider>
+        </ChangesProvider>
       </OfflineContext>
     </SafeAreaProvider>
   );
