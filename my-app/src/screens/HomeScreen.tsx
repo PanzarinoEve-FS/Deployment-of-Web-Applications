@@ -29,8 +29,11 @@ export default function HomeScreen() {
         </Heading>
         <Text style={styles.text}>
           Pick Colors, Color Pallettes, Users or Geo Data at the top to see that list from the CRUD API on Heroku, or
-          type a request in the query bar, like colors?sort=-name, and press Enter or the magnifying glass. To add,
-          change or delete something, press GET and pick POST, PUT or DELETE.
+          type a request in the query bar, like colors?sort=-name, and press Enter or the magnifying glass.
+        </Text>
+        <Text style={styles.text}>
+          To add a pallette or a color, open its list and press + New. Each card has Edit and Delete. Log in at the
+          top right to see your profile.
         </Text>
       </View>
     </ScrollView>

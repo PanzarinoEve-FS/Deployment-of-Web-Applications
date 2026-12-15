@@ -8,8 +8,8 @@ type SwatchProps = {
   hexcode: unknown;
   /** 0 to 100, like a color's opacity in the API. */
   opacity?: unknown;
-  /** small in a pallette's row, large on a color card. */
-  size?: 'small' | 'large';
+  /** small in a pallette's row, medium next to a hex code in a form, large on a color card. */
+  size?: 'small' | 'medium' | 'large';
   /** True inside a SwatchStrip, which reads out all the hex codes at once instead. */
   hidden?: boolean;
 };
@@ -36,7 +36,7 @@ export default function Swatch({ hexcode, opacity = 100, size = 'small', hidden 
       role={hidden ? undefined : 'img'}
       aria-label={hidden ? undefined : label}
       aria-hidden={hidden}
-      style={[styles.swatch, large ? styles.large : styles.small]}
+      style={[styles.swatch, styles[size]]}
     >
       {hex && alpha < 1 ? <Checkerboard cell={large ? 8 : 4} rows={large ? 9 : 5} columns={large ? 64 : 5} /> : null}
       {hex ? (
@@ -93,6 +93,10 @@ const styles = StyleSheet.create({
   small: {
     width: 18,
     height: 18,
+  },
+  medium: {
+    width: 44,
+    height: 44,
   },
   large: {
     alignSelf: 'stretch',

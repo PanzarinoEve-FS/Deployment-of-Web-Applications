@@ -8,6 +8,13 @@ import { paramValue } from '@/utils/paths';
  */
 export type ListParams = { query?: string } | undefined;
 
+/**
+ * What a form screen gets.
+ * - id: the _id of the one to change. Without it, the form makes a new one.
+ * - pallette: for a new color, the pallette to start with.
+ */
+export type FormParams = { id?: string; pallette?: string } | undefined;
+
 /** Every route in the stack navigator, and the params each one takes. */
 export type RootStackParamList = {
   Home: undefined;
@@ -15,12 +22,19 @@ export type RootStackParamList = {
   Pallettes: ListParams;
   Users: ListParams;
   GeoData: ListParams;
+  PalletteForm: FormParams;
+  ColorForm: FormParams;
+  /** from: the screen to open after logging in, when it sent you here. */
+  Login: { from?: 'Profile' } | undefined;
+  Register: undefined;
+  /** welcome: true right after a new account was made. */
+  Profile: { welcome?: boolean } | undefined;
 };
 
 /** The name of any screen. */
 export type ScreenName = keyof RootStackParamList;
-/** Any screen except Home: the four lists. */
-export type ListScreenName = Exclude<ScreenName, 'Home'>;
+/** The four lists. */
+export type ListScreenName = 'Colors' | 'Pallettes' | 'Users' | 'GeoData';
 
 /** One list's route. */
 export type ListPage = {
@@ -52,18 +66,28 @@ export const navigationRef = createNavigationContainerRef<RootStackParamList>();
 
 /** The name of the screen on top of the stack. */
 export function currentScreen(): ScreenName | undefined {
-  const name = navigationRef.isReady() ? navigationRef.getCurrentRoute()?.name : undefined;
-  if (name === 'Home') return name;
-  return LIST_PAGES.find(item => item.name === name)?.name;
+  return navigationRef.isReady() ? (navigationRef.getCurrentRoute()?.name as ScreenName | undefined) : undefined;
 }
+
+/** The titles of the screens that aren't lists. A form's title depends on whether it has an id. */
+const OTHER_TITLES: Partial<Record<ScreenName, (params?: FormParams) => string>> = {
+  PalletteForm: params => (params?.id ? 'Edit pallette' : 'New pallette'),
+  ColorForm: params => (params?.id ? 'Edit color' : 'New color'),
+  Login: () => 'Log in',
+  Register: () => 'Create an account',
+  Profile: () => 'Profile',
+};
 
 /**
  * A screen's name, for the browser tab and for screen readers.
  * - Home → "CRUD API"
  * - Colors → "Colors"
  * - Colors with page=2 in its query string → "Colors, page 2"
+ * - PalletteForm with an id → "Edit pallette"
  */
 export function screenTitle(route?: { name: string; params?: object }): string {
+  const other = OTHER_TITLES[route?.name as ScreenName];
+  if (other) return other(route?.params as FormParams);
   const page = LIST_PAGES.find(item => item.name === route?.name);
   if (!page) return 'CRUD API';
   const query = (route?.params as ListParams)?.query;

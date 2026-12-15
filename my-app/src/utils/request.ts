@@ -3,11 +3,33 @@ import { asObject, toText, type JsonObject } from '@/utils/format';
 import { queryOf, routeOf, toRequestQuery } from '@/utils/paths';
 
 /**
+ * The login token, while someone's logged in. useAuth sets it.
+ * Like the CRUD app, every request carries it, though only the account routes need it.
+ */
+let authToken: string | null = null;
+
+export function setAuthToken(token: string | null) {
+  authToken = token;
+}
+
+/** "Authorization: Bearer <token>" while someone's logged in, or nothing. */
+function authHeaders(): Record<string, string> {
+  return authToken ? { Authorization: `Bearer ${authToken}` } : {};
+}
+
+/** How long a POST, PUT or DELETE waits for an answer, like the CRUD app's 15 seconds. */
+const TIMEOUT_MS = 15000;
+const TIMEOUT_TEXT = 'The server took too long to answer. Try again.';
+
+/**
  * Sends a request to the API and returns its JSON answer.
  * An error answer (status 400 and up) throws an Error with the API's own message.
  */
 export async function requestJson(url: string, init?: RequestInit): Promise<JsonObject | null> {
-  const res = await fetch(url, init);
+  const res = await fetch(url, {
+    ...init,
+    headers: { ...authHeaders(), ...(init?.headers as Record<string, string>) },
+  });
   const body = asObject(await res.json().catch(() => null));
   if (!res.ok) {
     throw new Error(typeof body?.message === 'string' ? body.message : `The API answered ${res.status}`);
@@ -62,33 +84,80 @@ export type ChangeResult = {
 };
 
 /**
+ * Sends a request and reads the answer, for sendChange and sendJson.
+ * It only throws when the API can't be reached, or takes longer than 15 seconds.
+ */
+async function send(method: Method, path: string, body?: string) {
+  // The # in a query string is sent as %23, the same as for GET.
+  const query = queryOf(path);
+  const url = `${API_URL}/${routeOf(path)}${query ? `?${toRequestQuery(query)}` : ''}`;
+  const started = Date.now();
+  // Stops waiting after 15 seconds.
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+
+  try {
+    const res = await fetch(url, {
+      method,
+      headers: { ...authHeaders(), ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+      body,
+      signal: controller.signal,
+    });
+    // A DELETE can answer with no body at all, so this is null then.
+    const answer = asObject(await res.json().catch(() => null));
+    const errors = Object.entries(asObject(answer?.errors) ?? {});
+
+    const result: ChangeResult = {
+      method,
+      path,
+      status: res.status,
+      statusLabel: `${res.status} ${res.statusText || STATUS_TEXT[res.status] || ''}`.trim(),
+      timeMs: Date.now() - started,
+      message: typeof answer?.message === 'string' ? answer.message : '',
+      errors: Object.fromEntries(errors.map(([field, text]) => [field, toText(text)])),
+    };
+    return { result, answer };
+  } catch (error) {
+    if (controller.signal.aborted) throw new Error(TIMEOUT_TEXT);
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
  * Sends a POST, PUT or DELETE, like the CRUD app's search bar does.
  * - The body is sent just as it was typed, so JSON with a mistake in it gets the API's 400.
  * - Every answer comes back as a result, even a 404. That's the API answering, not a crash.
  * - It only throws when the API can't be reached (see errorText).
  */
 export async function sendChange(method: Method, path: string, body?: string): Promise<ChangeResult> {
-  // The # in a query string is sent as %23, the same as for GET.
-  const query = queryOf(path);
-  const url = `${API_URL}/${routeOf(path)}${query ? `?${toRequestQuery(query)}` : ''}`;
-  const started = Date.now();
+  return (await send(method, path, body)).result;
+}
 
-  const res = await fetch(url, {
-    method,
-    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
-    body,
-  });
-  // A DELETE can answer with no body at all, so this is null then.
-  const answer = asObject(await res.json().catch(() => null));
-  const errors = Object.entries(asObject(answer?.errors) ?? {});
+/** The API's answer to one of the app's own requests, like a form's POST. */
+export type JsonResult = ChangeResult & {
+  /** True for a 2xx answer: it worked. */
+  ok: boolean;
+  /** The whole JSON answer, like { message, data, token }. */
+  answer: JsonObject | null;
+};
 
-  return {
-    method,
-    path,
-    status: res.status,
-    statusLabel: `${res.status} ${res.statusText || STATUS_TEXT[res.status] || ''}`.trim(),
-    timeMs: Date.now() - started,
-    message: typeof answer?.message === 'string' ? answer.message : '',
-    errors: Object.fromEntries(errors.map(([field, text]) => [field, toText(text)])),
-  };
+/**
+ * Sends a request from one of the app's forms or buttons, with an object as its JSON body.
+ * Like sendChange, an error answer comes back as a result, and only a request that
+ * couldn't be sent throws.
+ */
+export async function sendJson(method: Method, path: string, body?: object): Promise<JsonResult> {
+  const { result, answer } = await send(method, path, body === undefined ? undefined : JSON.stringify(body));
+  return { ...result, ok: result.status >= 200 && result.status < 300, answer };
+}
+
+/**
+ * One line about an answer, like the CRUD app's notices:
+ * "POST /pallettes: 201 Created. Pallette created"
+ */
+export function resultText(result: ChangeResult): string {
+  const line = `${result.method} /${result.path}: ${result.statusLabel}`;
+  return result.message ? `${line}. ${result.message}` : line;
 }

@@ -8,3 +8,4 @@ permalink: /module-3/
 Work for Module 3 of Deployment of Web Applications:
 
 - [3.6 Exercise: React Native App for iPhone, Android and the Web]({{ "/posts/one-react-native-app-for-iphone-android-and-the-web/" | relative_url }}): my article
+- [3.9 Assignment: A Mobile List](https://github.com/PanzarinoEve-FS/Deployment-of-Web-Applications/tree/production): my phone app, on the `production` branch

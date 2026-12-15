@@ -35,6 +35,7 @@ A bare-bones static site built with [Next.js](https://nextjs.org) and served und
 | **Module 3 page**                                                   | https://panzarinoeve-fs.github.io/Deployment-of-Web-Applications/module-3/                                                   |
 | **3.5 Exercise: Platforms and Connection Status**                   | https://panzarinoeve-fs.github.io/Deployment-of-Web-Applications/my-app/                                                     |
 | **3.6 Exercise: React Native App for iPhone, Android and the Web**  | https://panzarinoeve-fs.github.io/Deployment-of-Web-Applications/posts/one-react-native-app-for-iphone-android-and-the-web/ |
+| **3.9 Assignment: A Mobile List**                                   | https://github.com/PanzarinoEve-FS/Deployment-of-Web-Applications/tree/production (see [Run it locally](#run-it-locally-1)) |
 
 ## What's where
 
@@ -108,24 +109,30 @@ Then open http://localhost:3000. The seed adds 7 pallettes, 105 colors and the d
 
 ## The React Native app
 
-`my-app/` is a phone app for the same CRUD API as the MERN app, made with React Native and [Expo](https://expo.dev) (Expo SDK 58, React Native 0.88, React 19 and TypeScript). It shows the colors, color pallettes, users and geo data from the API on Heroku. The same code runs on iPhone and Android in the Expo Go app, and on the web at `/my-app/` on GitHub Pages.
+`my-app/` is a phone app for the same CRUD API as the MERN app, made with React Native and [Expo](https://expo.dev) (Expo SDK 58, React Native 0.88, React 19 and TypeScript). It shows the colors, color pallettes, users and geo data from the API on Heroku, and it can add, change and delete pallettes and colors, like the MERN app. The same code runs on iPhone and Android in the Expo Go app, and on the web at `/my-app/` on GitHub Pages.
 
-- **Five screens:** Home, Colors, Color Pallettes, Users and Geo Data. Each list is a grid of cards, 12 to a page, with page links under it.
-- **A query bar like Postman's** at the top of every screen. Pick GET, POST, PUT or DELETE, type a path like `colors?sort=-name&page=2`, and press Search or Send. A GET opens the results on a new screen. A POST, PUT or DELETE shows the API's answer under the bar: the status, the time, the message and any field errors.
+- **Home and four lists:** Colors, Color Pallettes, Users and Geo Data. Each list is a grid of cards, 12 to a page, with page links under it.
+- **Add, change and delete (3.9):** Color Pallettes and Colors each have a **+ New** button that opens a form, which sends a POST. Each card has **Edit**, which opens the same form filled in and sends a PUT, and **Delete**, which asks first and sends a DELETE. A pallette's **Colors** button shows the colors in it. After a save, the list shows the API's answer, like "POST /pallettes: 201 Created. Pallette created", and loads again.
+- **Searches like the MERN app's (3.9):** quick searches like "Z to A" and "Most see-through first", and on Colors, "Show the colors in" with a chip for each pallette.
+- **Accounts (3.9):** Log in, Create an account, and Profile, where you can change your account, delete it or log out. The app stays logged in after it's closed, until the token runs out.
+- **A query bar like Postman's** at the top of Home and every list. Pick GET, POST, PUT or DELETE, type a path like `colors?sort=-name&page=2`, and press Search or Send. A GET opens the results on a new screen. A POST, PUT or DELETE shows the API's answer under the bar: the status, the time, the message and any field errors.
 - **Geo Data** shows Orlando's live weather while nothing is saved, with a button that saves it to the database.
 - **A status bar at the bottom** shows the platform (iOS, Android or Web) and whether the app is online. When it's offline, the bar turns red, and the buttons that need the internet turn off.
 
 ### Run it locally
 
-Requires Node.js 22.13 or newer (the deploy uses 24). Install the [Expo Go](https://expo.dev/go) app on your phone, then from the repo root:
+Requires Node.js 22.13 or newer (the deploy uses 24). Install the [Expo Go](https://expo.dev/go) app on your phone. Assignment 3.9 is on the `production` branch:
 
 ```bash
+git clone https://github.com/PanzarinoEve-FS/Deployment-of-Web-Applications.git
+cd Deployment-of-Web-Applications
+git checkout production
 cd my-app
 npm install
 npx expo start
 ```
 
-Scan the QR code with your phone's camera (iPhone) or with Expo Go (Android). The phone and the computer need to be on the same Wi-Fi.
+Scan the QR code with your phone's camera (iPhone) or with Expo Go (Android). The phone and the computer need to be on the same Wi-Fi. The app uses the API on Heroku, so nothing else needs to run. To log in, use the demo account, `eve` / `password123`, or make your own.
 
 Press `w` to open the web version at http://localhost:8081. Keep the web version on port 8081: the API only lets browsers on `localhost:8081`, `localhost:5173` and GitHub Pages read its answers (CORS). That list is the `CLIENT_URL` config var on Heroku. Phones aren't affected, because CORS only applies to browsers.
 
@@ -134,27 +141,29 @@ Press `w` to open the web version at http://localhost:8081. Keep the web version
 | `npx expo start`             | Start the dev server for phones and the web                            |
 | `npm run lint`               | Check the code with ESLint                                             |
 | `npx tsc --noEmit`           | Check the TypeScript types                                             |
-| `npm run export:web`         | Build the web version into `dist/`, with an `.html` copy for each list |
+| `npm run export:web`         | Build the web version into `dist/`, with an `.html` copy for each screen |
 | `npx expo install <package>` | Add a package, at the version that works with Expo SDK 58              |
 
 ### What's where in `my-app/`
 
 | Path                     | What it is                                                                                         |
 | ------------------------ | -------------------------------------------------------------------------------------------------- |
-| `App.tsx`                | The root of the app: the stack navigator, the header, the status bar and the offline check         |
+| `App.tsx`                | The root of the app: the stack navigator, the header, the status bar, the offline check, and the login and keyboard handling |
 | `AppStyles.tsx`          | `App.tsx`'s styles, with the platform checks for exercise 3.5                                      |
 | `index.ts`               | Starts the app                                                                                     |
-| `app.json`               | Expo settings: the name, icons, link scheme and web output                                         |
+| `app.json`               | Expo settings: the name, icons, link scheme, web output and plugins                                |
 | `app.config.ts`          | Puts the web version at `/my-app/` on GitHub Pages                                                 |
 | `src/navigation/`        | The routes and the four lists (`routes.ts`), web addresses (`linking.ts`), and focus on each new page's heading (`focus.ts`) |
-| `src/screens/`           | One file per screen: Home, Colors, Pallettes, Users and Geo Data                                   |
-| `src/components/`        | The header and its list links, headings, the query bar, method menu, JSON box, card grid, page links, live weather, skip link, route announcer, and loading and error messages |
+| `src/screens/`           | One file per screen: Home, the four lists, the pallette and color forms, Log in, Create an account and Profile |
+| `src/components/`        | The header and its links, headings, the query bar, method menu, JSON box, card grid, the lists' New buttons and quick searches (`ListTools.tsx`), page links, messages (`Notice.tsx`), live weather, skip link, route announcer, and loading and error messages |
+| `src/components/forms/`  | The form parts: text fields, chips, the hex code list, the opacity picker, buttons and the page around a form |
 | `src/components/cards/`  | A card for each list, and the parts they share: the frame, buttons, color swatches and label/value rows |
-| `src/hooks/`             | `useApi` and `useApiList` load data from the API. `useOffline` tells each button when the app is offline |
-| `src/constants/`         | The API address, the methods and their colors, the fonts, example bodies, page margins and the icons |
-| `src/utils/`             | Helpers for requests, paths and query strings, page numbers, formatting and accessibility          |
+| `src/auth/`              | Who's logged in (`AuthProvider.tsx`), and where the login is saved: secure storage on phones (`sessionStore.ts`) and localStorage on the web (`sessionStore.web.ts`) |
+| `src/hooks/`             | `useApi` and `useApiList` load data from the API. `useChanges` reloads the lists after a save and holds their messages. `useDelete` is the cards' Delete button. `usePalletteNames` lists the pallettes to pick from. `useOffline` tells each button when the app is offline |
+| `src/constants/`         | The API address, the methods and their colors, the fonts, the color types, example bodies, page margins and the icons |
+| `src/utils/`             | Helpers for requests, form checks (`validation.ts`), the Delete question (`confirm.ts` and `confirm.web.ts`), paths and query strings, page numbers, formatting and accessibility |
 | `public/icons/`          | The search and send icons                                                                          |
-| `scripts/web-routes.mjs` | Runs after the web build and copies `index.html` for each list, so GitHub Pages can open `/my-app/colors` |
+| `scripts/web-routes.mjs` | Runs after the web build and copies `index.html` for each screen, so GitHub Pages can open `/my-app/colors` or `/my-app/login` |
 
 ### How I built it
 
@@ -175,22 +184,28 @@ I used React Navigation's native stack navigator. Each new screen opens on top o
   <Stack.Screen name="Pallettes" component={PallettesScreen} />
   <Stack.Screen name="Users" component={UsersScreen} />
   <Stack.Screen name="GeoData" component={GeoDataScreen} />
+  <Stack.Screen name="PalletteForm" component={PalletteFormScreen} />
+  <Stack.Screen name="ColorForm" component={ColorFormScreen} />
+  <Stack.Screen name="Login" component={LoginScreen} />
+  <Stack.Screen name="Register" component={RegisterScreen} />
+  <Stack.Screen name="Profile" component={ProfileScreen} />
 </Stack.Navigator>
 ```
 
 - `headerShown: false` turns off the stack's own title bar, because the app has its own header.
-- A search opens its results as a new screen with `StackActions.push`, so Back goes to the screen before it.
-- The page links change the open screen's `query` with `CommonActions.setParams`, instead of adding a screen.
+- A search opens its results as a new screen with `StackActions.push`, so Back goes to the screen before it. **+ New** and **Edit** open their form the same way, and the form goes back with `goBack()` after a save.
+- The page links and the quick searches change the open screen's `query` with `CommonActions.setParams`, instead of adding a screen.
+- Profile needs a login. Without one, `StackActions.replace` puts Log in in its place, and Log in puts Profile back after.
 - The name in the header goes back down the stack to Home with `StackActions.popTo('Home')`.
 - `src/navigation/routes.ts` has the route names, their types, and a `PAGES` table with each list's title, web path and API route.
 - The header and the status bar are outside the stack, so they can't ask the navigator which screen is open. A `navigationRef` on the `NavigationContainer` lets `App.tsx` read the route after every move, and the header marks its link.
 
 #### Web addresses
 
-On the web, every screen has its own address, like `/my-app/colors?sort=-name&page=2`. You can share it, refresh it or open it in a new tab, and the tab's title follows along ("Colors, page 2 · Eve Panzarino").
+On the web, every screen has its own address, like `/my-app/colors?sort=-name&page=2`. You can share it, refresh it or open it in a new tab, and the tab's title follows along ("Colors, page 2 · Eve Panzarino"). The forms are at `/new-pallette`, `/edit-pallette?id=…`, `/new-color` and `/edit-color?id=…`, and the accounts at `/login`, `/register` and `/profile`.
 
-- `src/navigation/linking.ts` turns an address into screens and back. It keeps the query string exactly as typed, because the API runs `sort`, `limit` and the rest in the order they're written. A list opened from its address has Home under it, so Back leads home from there too.
-- GitHub Pages can only send files that exist, and the web build is a single `index.html`. So `npm run export:web` runs `scripts/web-routes.mjs` after the build, which copies `index.html` to `colors.html`, `pallettes.html`, `users.html` and `geo-data.html`. Pages serves `/my-app/colors` from `colors.html`, and the app opens the Colors screen.
+- `src/navigation/linking.ts` turns an address into screens and back. It keeps the query string exactly as typed, because the API runs `sort`, `limit` and the rest in the order they're written. A list opened from its address has Home under it, so Back leads home from there too. A form has its list under it, and the account screens have Home.
+- GitHub Pages can only send files that exist, and the web build is a single `index.html`. So `npm run export:web` runs `scripts/web-routes.mjs` after the build, which copies `index.html` to `colors.html`, `pallettes.html`, `login.html` and one for each other screen. Pages serves `/my-app/colors` from `colors.html`, and the app opens the Colors screen.
 - `app.config.ts` sets the web build's base URL to the Pages path plus `/my-app`, so every file loads from the right place. The deploy passes the path in `PAGES_BASE_PATH`, like it does for the Next.js site.
 
 #### Data from the API
@@ -208,6 +223,27 @@ On the web, every screen has its own address, like `/my-app/colors?sort=-name&pa
 - A GET opens the results on a new screen. A POST, PUT or DELETE is sent with `fetch`, with a JSON body for POST and PUT. The answer shows under the bar with a colored edge: green for 2xx, brown for 4xx, and red for 5xx or no connection. If the change was to the list on screen, the list reloads.
 - POST and PUT get a JSON box with "Use an example" and "Format" buttons, and a warning when the JSON isn't valid. It turns curly quotes into straight ones as you type, because an iPhone keyboard types curly quotes and JSON only accepts straight ones.
 - On a phone, press and hold an ID on a card to copy it for a PUT or DELETE. The values are `selectable` text.
+
+#### Adding, changing and deleting (assignment 3.9)
+
+This follows the MERN app's pallette and color pages, with the same fields, rules and messages.
+
+- **One form for each:** `PalletteFormScreen.tsx` and `ColorFormScreen.tsx`. With no `id`, the form is empty and sends `POST /pallettes`. From a card's Edit, it gets the `id`, loads the pallette with `GET /pallettes/<id>`, fills itself in, and sends `PUT /pallettes/<id>` with every field.
+- **Checks before sending:** `src/utils/validation.ts` has the MERN app's rules, like "Name must be 30 characters or fewer". Each mistake shows in red under its field, and the message over the buttons counts them down as they're fixed. If the API still says no, its messages go under the fields too. A name that's taken (409) goes under Name.
+- **Picking things:** React Native has no `<select>`, checkboxes or slider, so the forms use chips. The color types are chips with a colored dot. A color can have 1 or 2, so the rest turn off once two are picked. The pallette is a row of chips too, picked one at a time like radio buttons. A pallette's hex codes are a list with a swatch beside each one, so you see the color as you type. Opacity is a number box plus 11 squares showing the color at 0%, 10% … 100%.
+- **After a save:** `useChanges()` (React context) holds a version number. A save adds 1, and every list that's open loads again, quietly: the old cards stay until the new ones come. The form leaves a message for the list, like "PUT /colors/<id>: 200 OK. Color updated", and goes back to it.
+- **Delete:** the card asks first. A phone has no `window.confirm`, so `confirm.ts` uses the phone's own `Alert.alert` with a red Delete button, and `confirm.web.ts` uses the browser's `window.confirm`, like the MERN app. The bundler picks the `.web.ts` file for the web. Deleting a pallette deletes its colors too, and the message says how many. If it was the only card on a page, the page before it opens.
+- **The keyboard:** on a phone, the keyboard would cover the fields at the bottom of a form. A `KeyboardAvoidingView` around the whole app makes it shorter while the keyboard is up, so the form can scroll above it.
+
+#### Logging in (assignment 3.9)
+
+This follows the MERN app's Login, Register and Profile pages.
+
+- `src/auth/AuthProvider.tsx` keeps track of who's logged in, in React context, so the header and every screen can use `useAuth()`. Log in sends `POST /auth/login` and gets back a token (a JWT). Create an account sends `POST /users`, then logs in as the new account, and Profile opens with a welcome.
+- The token goes with every request as `Authorization: Bearer <token>` (`src/utils/request.ts`). Only the account routes need it, like the MERN app.
+- The login is saved, so the app is still logged in after it's closed. A phone keeps it in secure storage with `expo-secure-store` (the iPhone's Keychain or Android's Keystore), where other apps can't read it. Secure storage doesn't exist in a browser, so the web version keeps it in `localStorage`, like the MERN app. The two files are `sessionStore.ts` and `sessionStore.web.ts`.
+- When the app opens, a saved login is checked with `GET /auth/me`. The app logs out by itself when the token runs out (2 hours), or if the API says it's no good anymore (401). Log in then says why.
+- Profile shows your account, and **Edit profile** sends `PUT /users/<id>` with only the fields that changed. **Delete account** asks first, then sends `DELETE /users/<id>` and logs out.
 
 #### Checking the platform (exercise 3.5)
 
@@ -245,6 +281,8 @@ Other places where the platforms differ:
 - On a phone, dragging a list closes the keyboard (`keyboardDismissMode="on-drag"`). On the web, every scroll counts as a drag, which took the cursor out of the query bar, so it's `'none'` there.
 - On the web, Enter keeps the cursor in the query bar (`blurOnSubmit={false}`). On a phone, the keyboard closes so you can see the answer.
 - The method menu's `Modal` doesn't use `statusBarTranslucent`. On some Android phones, it moved the menu up over the button by the height of the status bar.
+- The Delete question and the saved login have a phone file and a `.web.ts` file, like the icons (see above).
+- `KeyboardAvoidingView` only does something on a phone. A browser handles the keyboard by itself.
 
 #### Checking the connection (exercise 3.5)
 
@@ -255,7 +293,7 @@ const network = useNetworkState();
 const offline = network.isConnected === false || network.isInternetReachable === false;
 ```
 
-`App.tsx` shares `offline` with every button through React context (`OfflineContext` and the `useOffline()` hook), so it doesn't have to be passed through every screen as a prop. When the app is offline, the status bar turns red and says "Offline: buttons are off". The Search and Send button, the list links, the page links and the card buttons fade out and stop working, since they all need the internet. While the check is still running, `isConnected` is `undefined`, which doesn't count as offline, so the bar doesn't flash red when the app opens.
+`App.tsx` shares `offline` with every button through React context (`OfflineContext` and the `useOffline()` hook), so it doesn't have to be passed through every screen as a prop. When the app is offline, the status bar turns red and says "Offline: buttons are off". The Search and Send button, the list links, the page links, the quick searches, the card buttons and the forms' buttons fade out and stop working, since they all need the internet. Cancel and Log out still work. While the check is still running, `isConnected` is `undefined`, which doesn't count as offline, so the bar doesn't flash red when the app opens.
 
 #### Accessibility
 
@@ -265,6 +303,7 @@ const offline = network.isConnected === false || network.isInternetReachable ===
 - Answers, loading messages and the connection status are live regions, so screen readers read them out when they change. iPhones don't have live regions, so the app also calls `AccessibilityInfo.announceForAccessibility` there.
 - The open list and page number are marked with `aria-current` on the web and `aria-selected` on phones, because React Native has no `aria-current`.
 - Color swatches have labels, like "#FF4500 at 50%", and the text colors were picked to pass WCAG AA contrast.
+- Every form field is read out with its label, then its hint or its mistake (with `aria-describedby` and `aria-invalid` on the web, and `accessibilityHint` on phones). Chips are read out as checkboxes, or radio buttons when only one can be picked, and whether they're checked. A message after a save is a live region, so it's read out too.
 
 #### Icons
 
@@ -276,8 +315,8 @@ The app started as Expo's blank TypeScript template. Changes since then:
 
 - `App.tsx`: replaced the template's one screen with the navigator, the header and the status bar.
 - Added `AppStyles.tsx`, `src/`, `public/icons/` and `scripts/web-routes.mjs`.
-- `package.json`: added React Navigation (`@react-navigation/native`, `@react-navigation/native-stack`, `react-native-screens` and `react-native-safe-area-context`), `expo-network`, `expo-image` and `expo-linking`, and the `dev` and `export:web` scripts.
-- `app.json`: added the `myapp` link scheme, single-page web output and the `expo-image` plugin.
+- `package.json`: added React Navigation (`@react-navigation/native`, `@react-navigation/native-stack`, `react-native-screens` and `react-native-safe-area-context`), `expo-network`, `expo-image`, `expo-linking` and `expo-secure-store`, and the `dev` and `export:web` scripts.
+- `app.json`: added the `myapp` link scheme, single-page web output, and the `expo-image` and `expo-secure-store` plugins.
 - `app.config.ts`: added, for the `/my-app/` base URL.
 - `tsconfig.json`: added the `@/` shortcut for `src/`.
 - `AGENTS.md`: the navigation part now describes React Navigation instead of Expo Router.
