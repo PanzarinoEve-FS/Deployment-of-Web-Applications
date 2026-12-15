@@ -128,6 +128,9 @@ function ChipRow({ label, children }: { label: string; children: React.ReactNode
         // role="list" makes the chips a list on the web (a <ul>) and for screen readers.
         role="list"
         aria-label={label}
+        // A chip works on the first tap while the keyboard is up, like the list around it.
+        // Without this, that tap would only close the keyboard.
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.chips}
       >
         {children}

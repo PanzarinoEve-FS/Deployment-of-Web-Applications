@@ -161,7 +161,7 @@ Press `w` to open the web version at http://localhost:8081. Keep the web version
 | `src/auth/`              | Who's logged in (`AuthProvider.tsx`), and where the login is saved: secure storage on phones (`sessionStore.ts`) and localStorage on the web (`sessionStore.web.ts`) |
 | `src/hooks/`             | `useApi` and `useApiList` load data from the API. `useChanges` reloads the lists after a save and holds their messages. `useDelete` is the cards' Delete button. `usePalletteNames` lists the pallettes to pick from. `useOffline` tells each button when the app is offline |
 | `src/constants/`         | The API address, the methods and their colors, the fonts, the color types, example bodies, page margins and the icons |
-| `src/utils/`             | Helpers for requests, form checks (`validation.ts`), the Delete question (`confirm.ts` and `confirm.web.ts`), paths and query strings, page numbers, formatting and accessibility |
+| `src/utils/`             | Helpers for requests, form checks (`validation.ts`), the Delete question (`confirm.ts` and `confirm.web.ts`), closing the keyboard (`keyboard.ts`), paths and query strings, page numbers, formatting and accessibility |
 | `public/icons/`          | The search and send icons                                                                          |
 | `scripts/web-routes.mjs` | Runs after the web build and copies `index.html` for each screen, so GitHub Pages can open `/my-app/colors` or `/my-app/login` |
 
@@ -231,19 +231,19 @@ This follows the MERN app's pallette and color pages, with the same fields, rule
 - **One form for each:** `PalletteFormScreen.tsx` and `ColorFormScreen.tsx`. With no `id`, the form is empty and sends `POST /pallettes`. From a card's Edit, it gets the `id`, loads the pallette with `GET /pallettes/<id>`, fills itself in, and sends `PUT /pallettes/<id>` with every field.
 - **Checks before sending:** `src/utils/validation.ts` has the MERN app's rules, like "Name must be 30 characters or fewer". Each mistake shows in red under its field, and the message over the buttons counts them down as they're fixed. If the API still says no, its messages go under the fields too. A name that's taken (409) goes under Name.
 - **Picking things:** React Native has no `<select>`, checkboxes or slider, so the forms use chips. The color types are chips with a colored dot. A color can have 1 or 2, so the rest turn off once two are picked. The pallette is a row of chips too, picked one at a time like radio buttons. A pallette's hex codes are a list with a swatch beside each one, so you see the color as you type. Opacity is a number box plus 11 squares showing the color at 0%, 10% … 100%.
-- **After a save:** `useChanges()` (React context) holds a version number. A save adds 1, and every list that's open loads again, quietly: the old cards stay until the new ones come. The form leaves a message for the list, like "PUT /colors/<id>: 200 OK. Color updated", and goes back to it.
+- **After a save:** `useChanges()` (React context) holds a version number. A save adds 1, and every list that's open loads again, quietly: the old cards stay until the new ones come. The form leaves a message for the list, like "PUT /colors/<id>: 200 OK. Color updated", and goes back to it. A message goes away once you leave its list, so it doesn't show up again later.
 - **Delete:** the card asks first. A phone has no `window.confirm`, so `confirm.ts` uses the phone's own `Alert.alert` with a red Delete button, and `confirm.web.ts` uses the browser's `window.confirm`, like the MERN app. The bundler picks the `.web.ts` file for the web. Deleting a pallette deletes its colors too, and the message says how many. If it was the only card on a page, the page before it opens.
-- **The keyboard:** on a phone, the keyboard would cover the fields at the bottom of a form. A `KeyboardAvoidingView` around the whole app makes it shorter while the keyboard is up, so the form can scroll above it.
+- **The keyboard:** on a phone, the keyboard would cover the fields at the bottom of a form. A `KeyboardAvoidingView` around the whole app makes it shorter while the keyboard is up, so the form can scroll above it. While the keyboard is up, the chips and the header's links still work on the first tap (`keyboardShouldPersistTaps="handled"`), and the header's links close it. On Log in, the keyboard's Next key moves on to Password.
 
 #### Logging in (assignment 3.9)
 
 This follows the MERN app's Login, Register and Profile pages.
 
-- `src/auth/AuthProvider.tsx` keeps track of who's logged in, in React context, so the header and every screen can use `useAuth()`. Log in sends `POST /auth/login` and gets back a token (a JWT). Create an account sends `POST /users`, then logs in as the new account, and Profile opens with a welcome.
+- `src/auth/AuthProvider.tsx` keeps track of who's logged in, in React context, so the header and every screen can use `useAuth()`. Log in sends `POST /auth/login` and gets back a token (a JWT). Create an account sends `POST /users`, then logs in as the new account, and Profile opens with a welcome. If the account is made but that login doesn't work (like a dropped connection), Log in opens and says the account was created, since sending the form again would only say the username is taken.
 - The token goes with every request as `Authorization: Bearer <token>` (`src/utils/request.ts`). Only the account routes need it, like the MERN app.
 - The login is saved, so the app is still logged in after it's closed. A phone keeps it in secure storage with `expo-secure-store` (the iPhone's Keychain or Android's Keystore), where other apps can't read it. Secure storage doesn't exist in a browser, so the web version keeps it in `localStorage`, like the MERN app. The two files are `sessionStore.ts` and `sessionStore.web.ts`.
 - When the app opens, a saved login is checked with `GET /auth/me`. The app logs out by itself when the token runs out (2 hours), or if the API says it's no good anymore (401). Log in then says why.
-- Profile shows your account, and **Edit profile** sends `PUT /users/<id>` with only the fields that changed. **Delete account** asks first, then sends `DELETE /users/<id>` and logs out.
+- Profile shows your account, and **Edit profile** sends `PUT /users/<id>` with only the fields that changed. **Delete account** asks first, then sends `DELETE /users/<id>` and logs out. A new, changed or deleted account loads the lists again, so Users shows it.
 
 #### Checking the platform (exercise 3.5)
 

@@ -1,4 +1,4 @@
-import { StackActions, useLinkProps } from '@react-navigation/native';
+import { CommonActions, StackActions, useLinkProps } from '@react-navigation/native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
@@ -7,6 +7,7 @@ import type { ListItemData } from '@/components/ListItem';
 import { colors, fonts } from '@/constants/theme';
 import type { RootStackParamList, ScreenName } from '@/navigation/routes';
 import { markCurrent } from '@/utils/a11y';
+import { closingKeyboard } from '@/utils/keyboard';
 
 /** The header's links: one for each list the CRUD API serves. */
 const NAV_LINKS: ListItemData[] = [
@@ -40,7 +41,7 @@ export default function Header({ current }: HeaderProps) {
     <View role="banner" style={styles.header}>
       <View style={styles.top}>
         {/* A link, not a heading: each screen has its own heading (<h1>). */}
-        <Pressable {...home} style={styles.home}>
+        <Pressable {...home} onPress={closingKeyboard(home.onPress)} style={styles.home}>
           <Text style={styles.name}>Eve Panzarino</Text>
         </Pressable>
         <View role="navigation" aria-label="Account" style={styles.account}>
@@ -61,13 +62,23 @@ export default function Header({ current }: HeaderProps) {
 function AccountLink({ current }: { current?: ScreenName }) {
   const { status } = useAuth();
   const screen = status === 'authenticated' ? 'Profile' : 'Login';
-  // navigate opens it on top, or does nothing if it's already the open screen.
-  const link = useLinkProps<RootStackParamList>({ screen });
+  // navigate opens it on top. If it's already the open screen, merge keeps that screen's params,
+  // so Log in still goes to Profile afterwards when Profile sent you there.
+  const link = useLinkProps<RootStackParamList>({
+    screen,
+    action: CommonActions.navigate(screen, undefined, { merge: true }),
+  });
   if (status === 'checking') return null;
 
   const active = screen === 'Profile' ? current === 'Profile' : current === 'Login' || current === 'Register';
   return (
-    <Pressable {...link} {...markCurrent(active)}>
+    <Pressable
+      {...link}
+      onPress={closingKeyboard(link.onPress)}
+      {...markCurrent(active)}
+      // The box is small, so a phone also takes a tap just around it.
+      hitSlop={8}
+    >
       {({ pressed }) => (
         <View style={[styles.accountBox, (active || pressed) && styles.dark]}>
           <Text style={[styles.accountText, (active || pressed) && styles.darkText]}>

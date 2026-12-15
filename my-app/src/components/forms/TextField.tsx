@@ -1,9 +1,14 @@
-import { useId } from 'react';
+import { useId, type ComponentRef, type Ref } from 'react';
 import { Platform, Text, TextInput, View, type TextInputProps } from 'react-native';
 
 import { describedBy, fieldStyles as styles, PLACEHOLDER_COLOR } from './fieldStyles';
 
+/** The text box inside a TextField, for focusing it, like moving on to the next field. */
+export type TextFieldInput = ComponentRef<typeof TextInput>;
+
 type TextFieldProps = Omit<TextInputProps, 'style' | 'aria-label'> & {
+  /** Points at the text box itself. */
+  ref?: Ref<TextFieldInput>;
   label: string;
   /** A tip under the field, like "Up to 20 characters". */
   hint?: string;
@@ -16,7 +21,7 @@ type TextFieldProps = Omit<TextInputProps, 'style' | 'aria-label'> & {
  * The line is the hint, or the mistake in red once there is one.
  * Screen readers hear the label, then the hint or the mistake.
  */
-export default function TextField({ label, hint, error, multiline, ...input }: TextFieldProps) {
+export default function TextField({ ref, label, hint, error, multiline, ...input }: TextFieldProps) {
   const noteId = `${useId()}-note`;
   const note = error || hint;
 
@@ -28,6 +33,7 @@ export default function TextField({ label, hint, error, multiline, ...input }: T
       </Text>
       <TextInput
         {...input}
+        ref={ref}
         aria-label={label}
         multiline={multiline}
         placeholderTextColor={PLACEHOLDER_COLOR}

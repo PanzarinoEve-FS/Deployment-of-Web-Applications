@@ -5,6 +5,7 @@ import { colors, fonts } from '@/constants/theme';
 import { useOffline } from '@/hooks/useOffline';
 import type { ListScreenName, RootStackParamList } from '@/navigation/routes';
 import { markCurrent } from '@/utils/a11y';
+import { closingKeyboard } from '@/utils/keyboard';
 
 /**
  * One link in the header.
@@ -35,7 +36,8 @@ export const BOX_SPACE = 2 * (BORDER + PADDING);
 
 /**
  * One item in the header's list: a link to a list screen.
- * - Pressing it opens its screen on top of the stack (or its first page, if it's already open).
+ * - Pressing it opens its screen on top of the stack (or its first page, if it's already open),
+ *   and closes the keyboard if it's up.
  * - On the web it's an `<li>` with a real `<a href="/colors">` link inside.
  * - The link to the open screen is black, like the CRUD app's current page button,
  *   and screen readers hear "current page".
@@ -51,7 +53,7 @@ export default function ListItem({ item, active, fontSize, minWidth }: ListItemP
     // and minWidth stops it getting narrower than its name.
     <View role="listitem" style={[styles.item, { minWidth }]}>
       <Pressable
-        {...(offline ? { role: link.role } : link)}
+        {...(offline ? { role: link.role } : { ...link, onPress: closingKeyboard(link.onPress) })}
         {...markCurrent(active)}
         aria-disabled={offline}
         disabled={offline}

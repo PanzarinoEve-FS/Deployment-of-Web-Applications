@@ -1,13 +1,13 @@
 import { StackActions, useLinkProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
 import FormButton from '@/components/forms/FormButton';
 import { FormActions } from '@/components/forms/FormActions';
 import FormPage from '@/components/forms/FormPage';
-import TextField from '@/components/forms/TextField';
+import TextField, { type TextFieldInput } from '@/components/forms/TextField';
 import Notice from '@/components/Notice';
 import { colors, fonts } from '@/constants/theme';
 import type { RootStackParamList } from '@/navigation/routes';
@@ -25,6 +25,7 @@ export default function LoginScreen({ navigation, route }: Props) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const passwordRef = useRef<TextFieldInput>(null);
   const from = route.params?.from;
 
   // Logged in (just now, or already when this screen opened): leave this screen.
@@ -65,9 +66,13 @@ export default function LoginScreen({ navigation, route }: Props) {
         autoCorrect={false}
         autoComplete="username"
         textContentType="username"
+        // The keyboard's Next key moves on to Password, and the keyboard stays up.
         returnKeyType="next"
+        submitBehavior="submit"
+        onSubmitEditing={() => passwordRef.current?.focus()}
       />
       <TextField
+        ref={passwordRef}
         label="Password"
         value={password}
         onChangeText={setPassword}

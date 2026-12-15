@@ -70,7 +70,13 @@ export default function RegisterScreen({ navigation }: Props) {
     };
     try {
       registered.current = true;
-      const result = await register(account);
+      const { result, logInNext } = await register(account);
+      if (logInNext) {
+        // The account was made, but logging in after it didn't work.
+        // Log in takes this screen's place, says so, and opens Profile once it works.
+        navigation.dispatch(StackActions.replace('Login', { from: 'Profile' }));
+        return;
+      }
       if (!result.ok) {
         registered.current = false;
         setErrors(serverFieldErrors(result.errors));

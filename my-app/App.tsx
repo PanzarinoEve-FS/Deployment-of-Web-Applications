@@ -120,9 +120,10 @@ export default function App() {
     <SafeAreaProvider>
       {/* Lets every button know when the app is offline, so it can turn itself off. */}
       <OfflineContext value={offline}>
-        {/* Who's logged in, and the messages and reloads after a save. */}
-        <AuthProvider>
-          <ChangesProvider>
+        {/* The messages and reloads after a save, and who's logged in.
+            Changes goes outside, so a new, changed or deleted account reloads the lists too. */}
+        <ChangesProvider>
+          <AuthProvider>
             <NavigationContainer
               ref={navigationRef}
               linking={linking}
@@ -199,8 +200,8 @@ export default function App() {
               </KeyboardAvoidingView>
               <StatusBar style="auto" />
             </NavigationContainer>
-          </ChangesProvider>
-        </AuthProvider>
+          </AuthProvider>
+        </ChangesProvider>
       </OfflineContext>
     </SafeAreaProvider>
   );

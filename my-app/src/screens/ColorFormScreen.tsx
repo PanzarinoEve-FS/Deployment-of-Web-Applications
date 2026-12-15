@@ -121,9 +121,14 @@ function ColorFields({ id, initial }: { id?: string; initial: ColorForm }) {
     else if (form.colorType.length < 2) set('colorType', [...form.colorType, type]);
   };
 
-  // Back to the list underneath, which shows the message and loads again.
-  const leave = () => {
-    if (navigation.canGoBack()) navigation.goBack();
+  // Back to the list underneath, which loads again. After a save, the list shows the message.
+  // Opened from another screen, it just goes back there, since a message left for the Colors list
+  // would only turn up later, out of place.
+  const leave = (message?: NoticeData) => {
+    const state = navigation.getState();
+    const below = state && state.index > 0 ? state.routes[state.index - 1] : undefined;
+    if (message && (!below || below.name === 'Colors')) showNotice('Colors', message);
+    if (below) navigation.goBack();
     else navigation.dispatch(StackActions.replace('Colors'));
   };
 
@@ -149,8 +154,7 @@ function ColorFields({ id, initial }: { id?: string; initial: ColorForm }) {
       const result = await sendJson(id ? 'PUT' : 'POST', id ? `colors/${id}` : 'colors', body);
       if (result.ok) {
         changed();
-        showNotice('Colors', { type: 'success', text: resultText(result) });
-        leave();
+        leave({ type: 'success', text: resultText(result) });
         return;
       }
       // The API's messages go under their fields. It names a type "colorType.0", which goes under Color types.
@@ -261,7 +265,7 @@ function ColorFields({ id, initial }: { id?: string; initial: ColorForm }) {
           onPress={save}
           disabled={saving}
         />
-        <FormButton label="Cancel" variant="secondary" onPress={leave} disabled={saving} needsInternet={false} />
+        <FormButton label="Cancel" variant="secondary" onPress={() => leave()} disabled={saving} needsInternet={false} />
       </FormActions>
     </>
   );

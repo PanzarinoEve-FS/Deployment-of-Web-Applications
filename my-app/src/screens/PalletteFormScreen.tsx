@@ -110,9 +110,14 @@ function PalletteFields({ id, initial }: { id?: string; initial: PalletteForm })
       form.colorTypes.includes(type) ? form.colorTypes.filter(item => item !== type) : [...form.colorTypes, type],
     );
 
-  // Back to the list underneath, which shows the message and loads again.
-  const leave = () => {
-    if (navigation.canGoBack()) navigation.goBack();
+  // Back to the list underneath, which loads again. After a save, the list shows the message.
+  // Opened from another screen (like the color form's "New pallette" link), it just goes back there,
+  // since a message left for the Pallettes list would only turn up later, out of place.
+  const leave = (message?: NoticeData) => {
+    const state = navigation.getState();
+    const below = state && state.index > 0 ? state.routes[state.index - 1] : undefined;
+    if (message && (!below || below.name === 'Pallettes')) showNotice('Pallettes', message);
+    if (below) navigation.goBack();
     else navigation.dispatch(StackActions.replace('Pallettes'));
   };
 
@@ -137,8 +142,7 @@ function PalletteFields({ id, initial }: { id?: string; initial: PalletteForm })
       const result = await sendJson(id ? 'PUT' : 'POST', id ? `pallettes/${id}` : 'pallettes', body);
       if (result.ok) {
         changed();
-        showNotice('Pallettes', { type: 'success', text: resultText(result) });
-        leave();
+        leave({ type: 'success', text: resultText(result) });
         return;
       }
       // The API's messages go under their fields. A name that's taken (409) goes under Name.
@@ -189,7 +193,7 @@ function PalletteFields({ id, initial }: { id?: string; initial: PalletteForm })
           onPress={save}
           disabled={saving}
         />
-        <FormButton label="Cancel" variant="secondary" onPress={leave} disabled={saving} needsInternet={false} />
+        <FormButton label="Cancel" variant="secondary" onPress={() => leave()} disabled={saving} needsInternet={false} />
       </FormActions>
     </>
   );

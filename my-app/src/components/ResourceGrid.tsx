@@ -91,6 +91,18 @@ export default function ResourceGrid({ page, query, renderCard, renderEmpty, too
     if (notice) listRef.current?.scrollToOffset({ offset: 0, animated: true });
   }, [notice]);
 
+  // A message is about what was just done, so it goes away once you leave the list
+  // (for a form, another screen or Home), and doesn't show up again the next time it opens.
+  // A form leaves its message after that, for when it comes back here.
+  useEffect(() => {
+    const clear = () => showNotice(page.name, null);
+    const stopListening = navigation.addListener('blur', clear);
+    return () => {
+      stopListening();
+      clear();
+    };
+  }, [navigation, page.name, showNotice]);
+
   // How many columns fit, and how wide each card is.
   const side = pageSide(width);
   const inner = width - side * 2;

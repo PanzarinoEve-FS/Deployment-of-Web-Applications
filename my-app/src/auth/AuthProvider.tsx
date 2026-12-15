@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { clearSession, loadSession, saveSession } from '@/auth/sessionStore';
+import { useChanges } from '@/hooks/useChanges';
 import { asObject } from '@/utils/format';
 import { sendJson, setAuthToken, type JsonResult } from '@/utils/request';
 
@@ -28,6 +29,17 @@ export type NewAccount = Pick<User, 'fname' | 'lname' | 'email' | 'username'> & 
 /** The fields a profile change can send. Only the ones that changed are sent. */
 export type ProfileChanges = Partial<NewAccount>;
 
+/** What creating an account did. */
+export type RegisterResult = {
+  /** The API's answer: from POST /users, or from the login after it. */
+  result: JsonResult;
+  /**
+   * True when the account was made, but the login after it didn't work (like a dropped connection).
+   * Log in says so, since sending the form again would only say the username is taken.
+   */
+  logInNext: boolean;
+};
+
 type AuthValue = {
   status: AuthStatus;
   user: User | null;
@@ -37,7 +49,7 @@ type AuthValue = {
   /** POST /auth/login. Logs in when it works. */
   login: (username: string, password: string) => Promise<JsonResult>;
   /** POST /users, then logs in as the new account. */
-  register: (account: NewAccount) => Promise<JsonResult>;
+  register: (account: NewAccount) => Promise<RegisterResult>;
   /** PUT /users/<id> with just the fields that changed. */
   updateProfile: (changes: ProfileChanges) => Promise<JsonResult>;
   /** DELETE /users/<id>, then logs out. */
@@ -50,6 +62,8 @@ type AuthValue = {
 /** The CRUD app's messages for a login that ends by itself. */
 export const EXPIRED = 'Your login has expired. Log in again.';
 export const DELETED = 'Your account was deleted.';
+/** For an account that was made, when the login after it didn't work. */
+export const CREATED = 'Your account was created. Log in to continue.';
 
 /** A user object, with a number id and a username, like the API sends. */
 function isUser(value: unknown): value is User {
@@ -84,6 +98,8 @@ const AuthContext = createContext<AuthValue | null>(null);
  */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>({ status: 'checking', user: null, token: null, notice: null });
+  // A new, changed or deleted account changes the Users list, so the lists load again.
+  const { changed } = useChanges();
 
   const logout = useCallback((notice?: string) => {
     setAuthToken(null);
@@ -168,13 +184,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const register = useCallback(
-    async (account: NewAccount) => {
+    async (account: NewAccount): Promise<RegisterResult> => {
       const created = await sendJson('POST', 'users', account);
-      if (!created.ok) return created;
+      if (!created.ok) return { result: created, logInNext: false };
+      changed();
       // The API doesn't send a token for a new account, so it logs in next, like the CRUD app.
-      return login(account.username, account.password);
+      try {
+        const loggedIn = await login(account.username, account.password);
+        if (loggedIn.ok) return { result: loggedIn, logInNext: false };
+      } catch {
+        // Like a dropped connection. The account is there anyway, so it's the same as below.
+      }
+      setState(current => ({ ...current, notice: CREATED }));
+      return { result: created, logInNext: true };
     },
-    [login],
+    [login, changed],
   );
 
   const { user } = state;
@@ -183,25 +207,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (changes: ProfileChanges) => {
       if (!user) throw new Error('Log in to change your profile.');
       const result = await sendJson('PUT', `users/${user.id}`, changes);
-      const changed = result.answer?.data;
-      if (result.ok && isUser(changed) && state.token) {
-        void saveSession(JSON.stringify({ token: state.token, user: changed }));
-        setState(current => ({ ...current, user: changed }));
+      const updated = result.answer?.data;
+      if (result.ok) changed();
+      if (result.ok && isUser(updated) && state.token) {
+        void saveSession(JSON.stringify({ token: state.token, user: updated }));
+        setState(current => ({ ...current, user: updated }));
       } else if (result.status === 401) {
         logout(EXPIRED);
       }
       return result;
     },
-    [user, state.token, logout],
+    [user, state.token, logout, changed],
   );
 
   const deleteAccount = useCallback(async () => {
     if (!user) throw new Error('Log in to delete your account.');
     const result = await sendJson('DELETE', `users/${user.id}`);
-    if (result.ok) logout(DELETED);
-    else if (result.status === 401) logout(EXPIRED);
+    if (result.ok) {
+      changed();
+      logout(DELETED);
+    } else if (result.status === 401) logout(EXPIRED);
     return result;
-  }, [user, logout]);
+  }, [user, logout, changed]);
 
   const clearNotice = useCallback(() => setState(current => ({ ...current, notice: null })), []);
 
