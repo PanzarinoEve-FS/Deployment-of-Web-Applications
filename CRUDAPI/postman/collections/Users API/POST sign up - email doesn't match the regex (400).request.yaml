@@ -1,0 +1,29 @@
+$kind: http-request
+url: "{{baseUrl}}/auth/signup"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "fname": "Grace",
+      "lname": "Hopper",
+      "email": "grace@example",
+      "username": "gracehopper",
+      "password": "password123"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      const res = pm.response.json();
+
+      // The User model's regex for emails is /^\S+@\S+\.\S+$/, so "grace@example" (no dot after the @) fails.
+      pm.test("Status is 400", () => pm.response.to.have.status(400));
+      pm.test("Says the email isn't valid", () => {
+          pm.expect(res.message).to.eql("Validation failed");
+          pm.expect(res.errors.email).to.eql("email must be a valid email address, like ada@example.com");
+      });
+      pm.test("No token", () => pm.expect(res).to.not.have.property("token"));
+    language: text/javascript
+order: 2750

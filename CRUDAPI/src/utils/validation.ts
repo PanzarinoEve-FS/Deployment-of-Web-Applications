@@ -1,6 +1,6 @@
 // The same rules the server uses for a user (server/utils/userRules.ts), so
 // most mistakes show up before the form is sent. The server still checks everything.
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const EMAIL = /^\S+@\S+\.\S+$/
 const USERNAME = /^[A-Za-z0-9._-]{3,30}$/
 
 // The Register form, and the Profile form when it's being edited.

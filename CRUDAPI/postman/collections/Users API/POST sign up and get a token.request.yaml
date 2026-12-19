@@ -1,0 +1,46 @@
+$kind: http-request
+url: "{{baseUrl}}/auth/signup"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "fname": "Grace",
+      "lname": "Hopper",
+      "email": "{{signupEmail}}",
+      "username": "{{signupUsername}}",
+      "password": "password123"
+    }
+scripts:
+  - type: beforeRequest
+    code: |-
+      // Usernames and emails are unique, so each run needs new ones.
+      const suffix = Date.now();
+      pm.collectionVariables.set("signupUsername", "grace" + suffix);
+      pm.collectionVariables.set("signupEmail", "grace" + suffix + "@example.com");
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      const res = pm.response.json();
+
+      pm.test("Status is 201 Created", () => pm.response.to.have.status(201));
+      pm.test("Message is Signed up and logged in", () => pm.expect(res.message).to.eql("Signed up and logged in"));
+      pm.test("Sends back a token, so the new user is logged in right away", () => pm.expect(res.token).to.be.a("string"));
+      pm.test("User has the posted fields and a new id", () => {
+          pm.expect(res.data.fname).to.eql("Grace");
+          pm.expect(res.data.lname).to.eql("Hopper");
+          pm.expect(res.data.username).to.eql(pm.collectionVariables.get("signupUsername"));
+          pm.expect(res.data.email).to.eql(pm.collectionVariables.get("signupEmail"));
+          pm.expect(res.data.id).to.be.a("number");
+      });
+      pm.test("The password is never sent back", () => pm.expect(res.data).to.not.have.property("password"));
+
+      // Save the token and ID, so the DELETE below can remove this account with its own token.
+      if (res.token) {
+          pm.collectionVariables.set("signupToken", res.token);
+          pm.collectionVariables.set("signupUserId", res.data.id);
+      }
+    language: text/javascript
+order: 2700

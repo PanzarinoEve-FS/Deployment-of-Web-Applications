@@ -4,40 +4,10 @@
 import type { Request, Response } from 'express';
 import * as users from '../services/userService';
 import messages from '../messages/messages';
-import { hashPassword } from '../utils/password';
 import { checkUserFields } from '../utils/userRules';
-import type { FieldErrors, UserFields } from '../utils/userRules';
-import { metadata, notFound, handleError, isDuplicateKeyError } from './responses';
+import type { UserFields } from '../utils/userRules';
+import { metadata, notFound, handleError, validationFailed, alreadyTaken, takenByIndex } from './responses';
 import type { IdParams } from './responses';
-
-// 400: one or more fields broke a rule. Each field's message is listed under
-// "errors", the same way the pallettes and colors list them.
-const validationFailed = (req: Request, res: Response, errors: FieldErrors) => {
-    res.status(400).json({
-        message: messages.VALIDATION_FAILED,
-        errors,
-        metadata: metadata(req),
-    });
-};
-
-// 409 Conflict: another user already has this username or email.
-const alreadyTaken = (req: Request, res: Response, field: string, value: unknown) => {
-    const message = messages.ALREADY_TAKEN(field, value);
-    res.status(409).json({
-        message,
-        errors: { [field]: message },
-        metadata: metadata(req),
-    });
-};
-
-// Two sign-ups at the same moment can both pass the findTakenField() check,
-// but the unique indexes (server/models/User.ts) only let one of them save.
-// The other one's error says which field it was: 'username' or 'email'.
-const takenByIndex = (error: unknown): 'username' | 'email' | undefined => {
-    if (!isDuplicateKeyError(error)) return undefined;
-    const field = Object.keys(error.keyPattern ?? {})[0];
-    return field === 'username' || field === 'email' ? field : undefined;
-};
 
 // 1. GET all: every user, without their passwords.
 // GET localhost:3000/api/users
@@ -78,6 +48,7 @@ export const getUserById = async (req: Request<IdParams>, res: Response) => {
 // 3. POST: add a user (sign up). The server gives it the next id.
 // POST localhost:3000/api/users
 // Body (raw JSON): { "fname": "Ada", "lname": "Lovelace", "email": "ada@example.com", "username": "ada", "password": "password123" }
+// POST /api/auth/signup takes the same body and logs the new user in too (server/controllers/authController.ts).
 export const createUser = async (req: Request, res: Response) => {
     const { fields, errors } = checkUserFields(req.body);
     try {
@@ -85,12 +56,12 @@ export const createUser = async (req: Request, res: Response) => {
         // No errors means every field is filled in.
         const { fname, lname, email, username, password } = fields as Required<UserFields>;
 
-        // Hash the password first, then make sure no one has the username or email.
-        const hash = await hashPassword(password);
+        // Make sure no one has the username or email.
         const taken = await users.findTakenField(fields);
         if (taken) return alreadyTaken(req, res, taken, fields[taken]);
 
-        const user = await users.createUser({ fname, lname, email, username, password: hash });
+        // The User model hashes the password with bcrypt as it's saved (server/models/User.ts).
+        const user = await users.createUser({ fname, lname, email, username, password });
 
         // 201 Created: a new user was added.
         res.status(201).json({
@@ -117,14 +88,11 @@ export const updateUser = async (req: Request<IdParams>, res: Response) => {
             return res.status(400).json({ message: messages.USER_NO_FIELDS, metadata: metadata(req) });
         }
 
-        // A new password is hashed before it's saved, like on sign up.
-        const changes = { ...fields };
-        if (changes.password !== undefined) changes.password = await hashPassword(changes.password);
+        const taken = await users.findTakenField(fields, id);
+        if (taken) return alreadyTaken(req, res, taken, fields[taken]);
 
-        const taken = await users.findTakenField(changes, id);
-        if (taken) return alreadyTaken(req, res, taken, changes[taken]);
-
-        const user = await users.updateUser(id, changes);
+        // A new password is hashed by the User model as it's saved, like on sign up.
+        const user = await users.updateUser(id, fields);
         // It could have been deleted since the login check.
         if (!user) return notFound(req, res, messages.USER_NOT_FOUND(id));
 

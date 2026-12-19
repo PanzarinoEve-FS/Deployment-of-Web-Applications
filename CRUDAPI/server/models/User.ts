@@ -1,12 +1,20 @@
 // User: someone who can sign up and log in. The /api/users and /api/auth routes use it.
 // A saved user looks like { id, fname, lname, email, username, password, created_at, updated_at }.
-// The password is saved as a hash (server/utils/password.ts) and never sent back.
+// The password is saved as a bcrypt hash (the pre-save hook below) and never sent back.
 // The rules for each field are in server/utils/userRules.ts, which checks them before saving.
 import mongoose from 'mongoose';
+import messages from '../messages/messages';
+import { hashPassword } from '../utils/password';
 
 // Usernames and emails match without caring about case, so "Ada" and "ada" are the same user.
 // strength: 2 compares letters without their case.
 export const CASE_INSENSITIVE = { locale: 'en', strength: 2 };
+
+// What an email has to look like: some text, an @, more text, a dot, and more text.
+// \S is any character that isn't a space, so "ada@example.com" passes, but
+// "ada", "ada@example" and "ada @example.com" don't.
+// server/utils/userRules.ts checks emails with this too, before they get here.
+export const EMAIL_REGEX = /^\S+@\S+\.\S+$/;
 
 const userSchema = new mongoose.Schema(
     {
@@ -27,16 +35,19 @@ const userSchema = new mongoose.Schema(
             required: true,
         },
         // String: saved in lowercase, ex: "ada@example.com".
+        // match: an email that doesn't fit EMAIL_REGEX isn't saved.
         email: {
             type: String,
             required: true,
+            match: [EMAIL_REGEX, messages.EMAIL_INVALID],
         },
         // String: ex: "ada".
         username: {
             type: String,
             required: true,
         },
-        // String: "salt:hash". select: false leaves it out of every query that doesn't ask for it.
+        // String: a bcrypt hash like "$2b$10$...", never the password itself.
+        // select: false leaves it out of every query that doesn't ask for it.
         password: {
             type: String,
             required: true,
@@ -48,6 +59,14 @@ const userSchema = new mongoose.Schema(
         timestamps: { createdAt: 'created_at', updatedAt: 'updated_at' } as const,
         // "id" is the user's number above, not Mongoose's id getter.
         id: false,
+        // A second lock on the password: a user turned into JSON (like by
+        // res.json()) never has it, even when a query asked for it.
+        toJSON: {
+            transform: (_doc, ret: Record<string, unknown>) => {
+                delete ret.password;
+                return ret;
+            },
+        },
     }
 );
 
@@ -55,6 +74,20 @@ const userSchema = new mongoose.Schema(
 // checks first, and these indexes stop two sign-ups that check at the same moment.
 userSchema.index({ username: 1 }, { unique: true, collation: CASE_INSENSITIVE });
 userSchema.index({ email: 1 }, { unique: true, collation: CASE_INSENSITIVE });
+
+// Protecting the password: right before a user is saved, a new or changed
+// password is salted and hashed with bcrypt (server/utils/password.ts), so the
+// password itself is never saved. Signing up, POST /api/users and PUT all save
+// this way, with the password just as it was typed.
+// A password that didn't change is already a hash, so hashing is skipped.
+// (Mongoose 9 doesn't pass next() to hooks: the hook is done when its promise is.)
+userSchema.pre('save', async function () {
+    if (this.isNew || this.isModified('password')) {
+        // Run the hashing and salting.
+        this.password = await hashPassword(this.password);
+    }
+    // Otherwise, skip the hashing and salting.
+});
 
 // The third argument names the MongoDB collection "users".
 const User = mongoose.model('User', userSchema, 'users');

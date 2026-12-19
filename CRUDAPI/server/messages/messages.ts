@@ -33,7 +33,8 @@ const messages = {
     USERNAME_INVALID: 'username must be 3 to 30 letters, numbers, dots, dashes or underscores',
     PASSWORD_TOO_SHORT: 'password must be at least 8 characters',
 
-    // Login (server/controllers/authController.ts, server/middleware/requireAuth.ts)
+    // Signing up and logging in (server/controllers/authController.ts, server/middleware/requireAuth.ts)
+    SIGNED_UP: 'Signed up and logged in',
     LOGGED_IN: 'Logged in',
     PROFILE_FOUND: 'Get my profile',
     LOGIN_FIELDS_REQUIRED: 'username (or email) and password are required',

@@ -21,7 +21,6 @@ import connectDB from '../config/db';
 import Pallette from '../models/Pallette';
 import Color from '../models/Color';
 import { createUser, findTakenField } from '../services/userService';
-import { hashPassword } from '../utils/password';
 import palletteData from './pallettes.json';
 import colorData from './colors.json';
 import userData from './users.json';
@@ -44,7 +43,8 @@ const seedUsers = async () => {
             console.log(`Skipped ${user.username}: that account is already in the database`);
             continue;
         }
-        await createUser({ ...user, password: await hashPassword(DEMO_PASSWORD) });
+        // The User model hashes the password as it's saved.
+        await createUser({ ...user, password: DEMO_PASSWORD });
         console.log(`Added the demo account ${user.username}`);
     }
 };

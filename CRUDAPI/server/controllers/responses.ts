@@ -35,6 +35,35 @@ export const isDuplicateKeyError = (error: unknown): error is DuplicateKeyError 
     typeof error === 'object' && error !== null && 'code' in error && error.code === 11000
 );
 
+// 400: one or more of a user's fields broke a rule (server/utils/userRules.ts).
+// Each field's message is listed under "errors", the same way the pallettes and colors list them.
+export const validationFailed = (req: Request, res: Response, errors: Partial<Record<string, string>>) => {
+    res.status(400).json({
+        message: messages.VALIDATION_FAILED,
+        errors,
+        metadata: metadata(req),
+    });
+};
+
+// 409 Conflict: another user already has this username or email.
+export const alreadyTaken = (req: Request, res: Response, field: string, value: unknown) => {
+    const message = messages.ALREADY_TAKEN(field, value);
+    res.status(409).json({
+        message,
+        errors: { [field]: message },
+        metadata: metadata(req),
+    });
+};
+
+// Two sign-ups at the same moment can both pass the findTakenField() check,
+// but the unique indexes (server/models/User.ts) only let one of them save.
+// The other one's error says which field it was: 'username' or 'email'.
+export const takenByIndex = (error: unknown): 'username' | 'email' | undefined => {
+    if (!isDuplicateKeyError(error)) return undefined;
+    const field = Object.keys(error.keyPattern ?? {})[0];
+    return field === 'username' || field === 'email' ? field : undefined;
+};
+
 // Every controller's catch block calls this. It turns the error into a JSON
 // response with the matching status code.
 export const handleError = (error: unknown, req: Request, res: Response) => {

@@ -5,6 +5,7 @@ import express from 'express';
 import type { NextFunction, Request, Response } from 'express';
 import cors from 'cors';
 import routes from './routes';
+import passport from './services/passport';
 import corsOptions from './config/cors';
 import messages from './messages/messages';
 import { metadata } from './controllers/responses';
@@ -21,6 +22,10 @@ app.use(cors(corsOptions));
 
 // Parse JSON request bodies into req.body, which POST and PUT need.
 app.use(express.json());
+
+// Passport checks logins: its jwt and local strategies are set up in
+// server/services/passport.ts, and server/middleware/requireAuth.ts uses them.
+app.use(passport.initialize());
 
 // localhost:3000/api reports that the service is running.
 app.get('/', (req, res) => {

@@ -37,6 +37,16 @@ A bare-bones static site built with [Next.js](https://nextjs.org) and served und
 | **3.6 Exercise: React Native App for iPhone, Android and the Web**  | https://panzarinoeve-fs.github.io/Deployment-of-Web-Applications/posts/one-react-native-app-for-iphone-android-and-the-web/ |
 | **3.9 Assignment: A Mobile List**                                   | https://github.com/PanzarinoEve-FS/Deployment-of-Web-Applications/tree/production (see [Run it locally](#run-it-locally-1)) |
 
+## Module 4
+
+| Work                                                                | URLs                                                                                                                               |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| **Module 4 page**                                                   | https://panzarinoeve-fs.github.io/Deployment-of-Web-Applications/module-4/                                                         |
+| **4.1: Signing Up Users - API**                                     | https://github.com/PanzarinoEve-FS/Deployment-of-Web-Applications/blob/main/CRUDAPI/server/controllers/authController.ts (see [Accounts and logins](#accounts-and-logins-41-to-43)) |
+| **4.2: Protecting Routes - API**                                    | https://github.com/PanzarinoEve-FS/Deployment-of-Web-Applications/blob/main/CRUDAPI/server/middleware/requireAuth.ts              |
+| **4.3: Signing Users In - API**                                     | https://github.com/PanzarinoEve-FS/Deployment-of-Web-Applications/blob/main/CRUDAPI/server/services/passport.ts                   |
+| **Updating Your Static Website: Password Hashing**                  | https://panzarinoeve-fs.github.io/Deployment-of-Web-Applications/posts/password-hashing-why-my-api-never-saves-your-password/     |
+
 ## What's where
 
 | Path                           | What it is                                                        |
@@ -90,6 +100,24 @@ Color Pallettes is the colors and pallettes app from my Server-Side Languages cl
 | `DELETE /api/pallettes/:id`                           | Delete a pallette and its colors         |
 
 `/api/colors` and `/api/users` have the same five. Changing or deleting a user needs that user's login.
+
+### Accounts and logins (4.1 to 4.3)
+
+| API route               | What it does                                                           |
+| ----------------------- | ---------------------------------------------------------------------- |
+| `POST /api/auth/signup` | Make an account and log in at once. The answer has a token (a JWT)     |
+| `POST /api/auth/login`  | Log in with a username (or email) and a password, and get a token      |
+| `GET /api/auth/me`      | The logged in user. Send the token as `Authorization: Bearer <token>` |
+
+- **The authentication controller** (`server/controllers/authController.ts`) has `signup`, `signin` and `getMe`, and `server/routes/auth.ts` connects them to the routes above.
+- **The User model** (`server/models/User.ts`) only saves an email that matches `/^\S+@\S+\.\S+$/`: some text, an @, more text, a dot and more text, with no spaces.
+- **Passwords are never saved as plain text.** Right before a user is saved, the model's `pre('save')` hook salts and hashes a new or changed password with [bcrypt](https://www.npmjs.com/package/bcrypt) (`server/utils/password.ts`). Logging in checks a password with `bcrypt.compare()`.
+- **The password never leaves the server.** It has `select: false`, so queries leave it out, and a user turned into JSON drops it too.
+- **[Passport](https://www.passportjs.org) checks every login** (`server/services/passport.ts`), with two strategies:
+  - **JWT (4.2)** reads the token from the `Authorization` header, as `Bearer <token>` or just the token (the way the class video's code reads it), checks its signature and finds its user. `requireAuth` (`server/middleware/requireAuth.ts`) runs it before `GET /api/auth/me`, `PUT /api/users/:id` and `DELETE /api/users/:id`. A missing or bad token gets a 401, and `ownAccountOnly` sends a 403 when the token is for someone else's account.
+  - **Local (4.3)** finds the user by username or email and checks the password with bcrypt. `requireSignin` runs it before `signin`, which sends back the token. A missing username or password gets a 400, and a wrong one gets a 401. It only reads the body, so a password never ends up in a web address.
+- **The token's secret** is `JWT_SECRET` in `.env.local` (Config Vars on Heroku), so it's not in the code or on GitHub.
+- Accounts made before bcrypt have an older scrypt hash. They still log in, and that login saves a bcrypt hash in its place.
 
 ### Run it locally
 

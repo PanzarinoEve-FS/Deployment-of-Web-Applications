@@ -13,7 +13,7 @@ const router = express.Router();
 
 // Context name: every user route (MongoDB) lives under localhost:3000/api/users.
 router.use('/users', userRoutes);
-// Context name: logging in lives under localhost:3000/api/auth.
+// Context name: signing up and logging in live under localhost:3000/api/auth.
 router.use('/auth', authRoutes);
 // Context name: every book route lives under localhost:3000/api/books.
 router.use('/books', bookRoutes);

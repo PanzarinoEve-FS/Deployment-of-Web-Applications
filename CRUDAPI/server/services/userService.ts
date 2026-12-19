@@ -2,14 +2,16 @@
 // User model (server/models/User.ts). Heroku wipes its files on every restart,
 // so the users can't live in a JSON file anymore.
 //
-// The password is saved as a hash (server/utils/password.ts), and these functions
-// hand users back without it, so it can't end up in a response by mistake.
+// The User model hashes a password with bcrypt right before it's saved (its
+// pre-save hook), so these functions get the password just as it was typed.
+// They hand users back without it, so it can't end up in a response by mistake.
 // findUserForLogin() is the only one that keeps it, so logging in can check it.
 //
 // Every user gets the next id from a counter (server/models/Counter.ts), and the
 // counter never goes back, even when a user is deleted. Otherwise a new user
 // could get the same id, and the deleted user's login token (which holds the id)
 // would work for the new account.
+import mongoose from 'mongoose';
 import User, { CASE_INSENSITIVE } from '../models/User';
 import Counter from '../models/Counter';
 import { USER_FIELDS } from '../utils/userRules';
@@ -29,7 +31,7 @@ export type PublicUser = {
 // A user the way it's saved. The password is only there when a query asks for it.
 type SavedUser = PublicUser & { password?: string };
 
-// The fields a new user is saved with. The password should already be hashed.
+// The fields a new user is saved with. The password is the one that was typed: the model hashes it.
 type NewUser = Required<UserFields>;
 
 // A copy of the user without the password (or _id and __v), in the order a response shows them.
@@ -74,7 +76,7 @@ export const getUserById = async (id: unknown): Promise<PublicUser | undefined> 
     return user ? withoutPassword(user) : undefined;
 };
 
-// 3. Create: save a new user and return it. The password should already be hashed.
+// 3. Create: save a new user and return it. The model hashes the password as it's saved.
 // The new ID comes from the counter, so every user gets an ID no one else has ever had.
 export const createUser = async ({ fname, lname, email, username, password }: NewUser): Promise<PublicUser> => {
     const id = await nextUserId();
@@ -84,16 +86,28 @@ export const createUser = async ({ fname, lname, email, username, password }: Ne
 
 // 4. Update by ID: change only the fields given, or return undefined
 // (without saving anything) when no user has that ID.
+// It saves with save(), like a new user, so the model's rules (like the email
+// match) check the changes, and a new password is hashed by the pre-save hook.
+// (findOneAndUpdate() would skip that hook and save the password as plain text.)
 export const updateUser = async (id: unknown, changes: UserFields): Promise<PublicUser | undefined> => {
     const userId = toUserId(id);
     if (userId === undefined) return undefined;
 
-    const update: UserFields = {};
+    const user = await User.findOne({ id: userId });
+    if (!user) return undefined;
     for (const field of USER_FIELDS) {
-        if (changes[field] !== undefined) update[field] = changes[field];
+        if (changes[field] !== undefined) user.set(field, changes[field]);
     }
-    const user = await User.findOneAndUpdate({ id: userId }, { $set: update }, { returnDocument: 'after' }).lean();
-    return user ? withoutPassword(user) : undefined;
+
+    try {
+        // Only the fields that changed are saved.
+        await user.save();
+    } catch (error) {
+        // The user was deleted after findOne() found them.
+        if (error instanceof mongoose.Error.DocumentNotFoundError) return undefined;
+        throw error;
+    }
+    return withoutPassword(user.toObject());
 };
 
 // 5. Delete by ID: delete the user and return them, or return undefined
@@ -113,6 +127,17 @@ export const findUserForLogin = async (login: string): Promise<SavedUser | undef
         .select('+password')
         .lean();
     return user ?? undefined;
+};
+
+// Swap a user's password hash for a new one, but only while oldHash is still
+// the one saved, so a password changed in the meantime stays changed.
+// Logging in uses this to swap an old hash for a bcrypt one. updateOne() skips
+// the pre-save hook, so newHash is saved as it is, without being hashed again.
+// The user didn't change anything, so updated_at stays the same (timestamps: false).
+// true when the hash was swapped.
+export const replacePasswordHash = async (id: number, oldHash: string, newHash: string): Promise<boolean> => {
+    const result = await User.updateOne({ id, password: oldHash }, { $set: { password: newHash } }, { timestamps: false });
+    return result.modifiedCount === 1;
 };
 
 // 'username' or 'email' when another user already has it (in any case), otherwise undefined.

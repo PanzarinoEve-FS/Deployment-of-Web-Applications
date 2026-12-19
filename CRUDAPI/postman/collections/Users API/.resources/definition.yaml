@@ -1,8 +1,8 @@
 $kind: collection
 description: |-
-  The users routes (saved in MongoDB) and logging in, plus the actuator at localhost:3000/api.
+  The users routes (saved in MongoDB), signing up and logging in, plus the actuator at localhost:3000/api.
 
-  Start the server with `npm run dev`, then run the collection from top to bottom. POST create user makes a new user (a new username every run) and saves its ID in {{userId}}. POST log in saves the token in {{token}}, and the requests that need a login send it as "Authorization: Bearer {{token}}". DELETE removes the user at the end, so the collection can be run again.
+  Start the server with `npm run dev`, then run the collection from top to bottom. POST create user makes a new user (a new username every run) and saves its ID in {{userId}}. POST sign up and get a token makes a second account with POST /auth/signup, which logs it in too, and the DELETE after it removes that account with its own token. POST log in saves the token in {{token}}, and the requests that need a login send it as "Authorization: Bearer {{token}}". GET my profile - just the token, no Bearer sends it as "Authorization: {{token}}" instead, the way the class video's code reads it, since the API takes both. DELETE removes the user at the end, so the collection can be run again.
 variables:
   baseUrl: http://localhost:3000/api
   userId: ""
@@ -10,3 +10,7 @@ variables:
   username: ""
   email: ""
   token: ""
+  signupUsername: ""
+  signupEmail: ""
+  signupUserId: ""
+  signupToken: ""

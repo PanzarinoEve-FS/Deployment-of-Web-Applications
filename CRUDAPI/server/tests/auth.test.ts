@@ -1,8 +1,11 @@
-// Vitest + Supertest tests for the users routes, logging in, and CORS.
+// Vitest + Supertest tests for the users routes, signing up, logging in, and CORS.
+import bcrypt from "bcrypt"
+import crypto from "crypto"
 import jwt from "jsonwebtoken"
 import request from "supertest"
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest"
 import authConfig from "../config/auth"
+import User from "../models/User"
 import { hashPassword } from "../utils/password"
 import app from "./helpers/app"
 import { resetUsers, savedUsers, startDatabase, stopDatabase } from "./helpers/testDatabase"
@@ -12,10 +15,20 @@ let password: string
 // Every user in a response has these too.
 const dates = { created_at: expect.any(String), updated_at: expect.any(String) }
 
+// A bcrypt hash with a cost of 10, the way hashPassword() saves a password.
+const BCRYPT_HASH = /^\$2b\$10\$[./A-Za-z0-9]{53}$/
+
 // Log in and return the token.
 const loginAs = async (username: string, password = "password123"): Promise<string | undefined> => {
     const res = await request(app).post("/api/auth/login").send({ username, password })
     return res.body.token
+}
+
+// The token by itself, for a test that sends it without "Bearer ". The test stops here if the login didn't work.
+const tokenFor = async (username: string): Promise<string> => {
+    const token = await loginAs(username)
+    if (!token) throw new Error(`${username} couldn't log in`)
+    return token
 }
 
 const newUser = {
@@ -49,7 +62,8 @@ describe("POST /api/users (sign up)", () => {
 
         const saved = (await savedUsers())[2]
         expect(saved.password).not.toBe("password123")
-        expect(saved.password).toMatch(/^[0-9a-f]{32}:[0-9a-f]{128}$/)
+        expect(saved.password).toMatch(BCRYPT_HASH)
+        expect(await bcrypt.compare("password123", saved.password)).toBe(true)
     })
 
     test("trims the fields and lowercases the email", async () => {
@@ -100,6 +114,72 @@ describe("POST /api/users (sign up)", () => {
     })
 })
 
+describe("POST /api/auth/signup", () => {
+
+    test("201 with a token and the new user, and the token works right away", async () => {
+        const res = await request(app).post("/api/auth/signup").send(newUser)
+
+        expect(res.status).toBe(201)
+        expect(res.body.message).toBe("Signed up and logged in")
+        expect(res.body.expiresIn).toBe(authConfig.expiresIn)
+        expect(res.body.data).toEqual({ id: 3, fname: "Ada", lname: "Lovelace", email: "ada@example.com", username: "ada", ...dates })
+
+        const payload = jwt.verify(res.body.token, authConfig.secret) as jwt.JwtPayload
+        expect(payload.sub).toBe("3")
+        expect(payload.username).toBe("ada")
+
+        const me = await request(app).get("/api/auth/me").set("Authorization", `Bearer ${res.body.token}`)
+        expect(me.status).toBe(200)
+        expect(me.body.data.username).toBe("ada")
+    })
+
+    test("the password is saved as a bcrypt hash, and logging in with it works", async () => {
+        const res = await request(app).post("/api/auth/signup").send({ ...newUser, email: " ADA@Example.COM " })
+        expect(res.status).toBe(201)
+
+        const saved = (await savedUsers())[2]
+        expect(saved.email).toBe("ada@example.com")
+        expect(saved.password).toMatch(BCRYPT_HASH)
+        expect(await bcrypt.compare("password123", saved.password)).toBe(true)
+        expect(await loginAs("ada")).toEqual(expect.any(String))
+    })
+
+    test("the same rules as POST /api/users: 400 for missing or bad fields, 409 for a taken email, and never a token", async () => {
+        const missing = await request(app).post("/api/auth/signup").send({ email: "ada@example.com" })
+        expect(missing.status).toBe(400)
+        expect(missing.body.errors).toEqual({
+            fname: "fname is required",
+            lname: "lname is required",
+            username: "username is required",
+            password: "password is required"
+        })
+
+        const badEmail = await request(app).post("/api/auth/signup").send({ ...newUser, email: "ada@example" })
+        expect(badEmail.status).toBe(400)
+        expect(badEmail.body.errors).toEqual({ email: "email must be a valid email address, like ada@example.com" })
+
+        const taken = await request(app).post("/api/auth/signup").send({ ...newUser, email: "STEVE@example.com" })
+        expect(taken.status).toBe(409)
+        expect(taken.body.message).toBe('email "steve@example.com" is already taken')
+
+        for (const res of [missing, badEmail, taken]) expect(res.body.token).toBeUndefined()
+        expect(await savedUsers()).toHaveLength(2)
+    })
+
+    test("two sign-ups with the same username at the same moment: one gets 201, the other 409", async () => {
+        const [first, second] = await Promise.all([
+            request(app).post("/api/auth/signup").send(newUser),
+            request(app).post("/api/auth/signup").send({ ...newUser, email: "ada.two@example.com" }),
+        ])
+
+        expect([first.status, second.status].sort()).toEqual([201, 409])
+        const loser = first.status === 409 ? first : second
+        expect(loser.body.message).toBe('username "ada" is already taken')
+        expect(loser.body.token).toBeUndefined()
+        expect(await savedUsers()).toHaveLength(3)
+    })
+})
+
 describe("POST /api/auth/login", () => {
 
     test("200 with a token and the user, logging in with a username", async () => {
@@ -138,6 +218,14 @@ describe("POST /api/auth/login", () => {
         expect(res.status).toBe(400)
         expect(res.body.message).toBe("username (or email) and password are required")
     })
+
+    test("400 when the username and password are only in the query string, since passwords don't belong in URLs", async () => {
+        const res = await request(app).post("/api/auth/login?username=steve&password=password123")
+
+        expect(res.status).toBe(400)
+        expect(res.body.message).toBe("username (or email) and password are required")
+        expect(res.body.token).toBeUndefined()
+    })
 })
 
 describe("GET /api/auth/me", () => {
@@ -167,6 +255,49 @@ describe("GET /api/auth/me", () => {
             const res = await request(app).get("/api/auth/me").set("Authorization", `Bearer ${token}`)
             expect(res.status).toBe(401)
             expect(res.body.message).toBe("Your login has expired or is not valid. Log in again")
+        }
+    })
+
+    test("401 for a token that isn't signed at all (alg: none)", async () => {
+        // Anyone could make this: a header and a payload, with no signature after the last dot.
+        const part = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url")
+        const unsigned = `${part({ alg: "none", typ: "JWT" })}.${part({ sub: "1", username: "steve" })}.`
+
+        const res = await request(app).get("/api/auth/me").set("Authorization", `Bearer ${unsigned}`)
+        expect(res.status).toBe(401)
+        expect(res.body.message).toBe("Your login has expired or is not valid. Log in again")
+    })
+
+    test("the word Bearer can be in any case", async () => {
+        const token = await loginAs("bob")
+        const res = await request(app).get("/api/auth/me").set("Authorization", `bearer ${token}`)
+
+        expect(res.status).toBe(200)
+        expect(res.body.data.username).toBe("bob")
+    })
+
+    test("just the token works too, without the word Bearer (the way the class video's code reads it)", async () => {
+        const token = await tokenFor("bob")
+        const me = await request(app).get("/api/auth/me").set("Authorization", token)
+
+        expect(me.status).toBe(200)
+        expect(me.body.data.username).toBe("bob")
+
+        // The protected routes take it the same way: Bob is logged in, but account 1 is Steve's.
+        const notYours = await request(app).put("/api/users/1").set("Authorization", token).send({ lname: "Rogers" })
+        expect(notYours.status).toBe(403)
+    })
+
+    test("401 when the Authorization header has something that isn't a token", async () => {
+        const token = await tokenFor("bob")
+
+        // Another scheme, the word Bearer by itself, and a token with a typo in the scheme.
+        for (const header of ["Basic Ym9iOnBhc3N3b3JkMTIz", "Bearer", `Bearr ${token}`]) {
+            const res = await request(app).get("/api/auth/me").set("Authorization", header)
+            expect(res.status).toBe(401)
+            expect(res.headers["www-authenticate"]).toBe("Bearer")
+            expect(res.body.message).toBe("Your login has expired or is not valid. Log in again")
+            expect(res.body.data).toBeUndefined()
         }
     })
 })
@@ -308,6 +439,48 @@ describe("passwords with spaces", () => {
 
         expect(await loginAs("ada", "  open sesame  ")).toEqual(expect.any(String))
         expect(await loginAs("ada", "open sesame")).toBeUndefined()
+    })
+})
+
+describe("passwords saved before bcrypt", () => {
+
+    // How passwords were hashed before bcrypt: scrypt, saved as "salt:hash".
+    const scryptHash = (plain: string) => {
+        const salt = crypto.randomBytes(16).toString("hex")
+        return `${salt}:${crypto.scryptSync(plain, salt, 64).toString("hex")}`
+    }
+
+    // Give Steve another hash, without changing his updated_at.
+    const giveSteve = (hash: string) => User.updateOne({ id: 1 }, { $set: { password: hash } }, { timestamps: false })
+
+    test("an old scrypt hash still logs in, and that login saves a bcrypt hash in its place", async () => {
+        const oldHash = scryptHash("password123")
+        await giveSteve(oldHash)
+        const before = (await savedUsers())[0]
+
+        // A wrong password doesn't log in or change the hash.
+        expect(await loginAs("steve", "password124")).toBeUndefined()
+        expect((await savedUsers())[0].password).toBe(oldHash)
+
+        expect(await loginAs("steve")).toEqual(expect.any(String))
+        const after = (await savedUsers())[0]
+        expect(after.password).toMatch(BCRYPT_HASH)
+        // Steve didn't change anything, so updated_at stays the same.
+        expect(after.updated_at).toEqual(before.updated_at)
+
+        // From now on the bcrypt hash is checked, and only the right password works.
+        expect(await loginAs("steve")).toEqual(expect.any(String))
+        expect(await loginAs("steve", "password124")).toBeUndefined()
+    })
+
+    test("a bcrypt hash with a lower cost is swapped for one with cost 10, and cost 10 is kept", async () => {
+        await giveSteve(await bcrypt.hash("password123", 4))
+        expect(await loginAs("steve")).toEqual(expect.any(String))
+        const upgraded = (await savedUsers())[0].password
+        expect(upgraded).toMatch(BCRYPT_HASH)
+
+        expect(await loginAs("steve")).toEqual(expect.any(String))
+        expect((await savedUsers())[0].password).toBe(upgraded)
     })
 })
 
