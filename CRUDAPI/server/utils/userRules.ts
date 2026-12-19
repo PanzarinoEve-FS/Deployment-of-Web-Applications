@@ -35,7 +35,7 @@ const RULES: Record<UserField, (value: unknown) => string | undefined> = {
     password: (value) => {
         // Spaces can be part of a password, but a password of only spaces counts as none.
         if (typeof value === 'string' && value.trim() === '') return messages.FIELD_REQUIRED('password');
-        return requiredText('password', value, 128) ?? (String(value).length < 8 ? messages.PASSWORD_TOO_SHORT : undefined);
+        return requiredText('password', value, 128) ?? (String(value).length < 6 ? messages.PASSWORD_TOO_SHORT : undefined);
     },
 };
 

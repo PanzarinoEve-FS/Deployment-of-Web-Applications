@@ -45,7 +45,7 @@ export function checkUserForm(form: UserForm, { passwordRequired = true }: { pas
   if (passwordRequired || form.password) {
     // Spaces can be part of a password, but a password of only spaces counts as none.
     if (!form.password.trim()) errors.password = 'Password is required'
-    else if (form.password.length < 8) errors.password = 'Password must be at least 8 characters'
+    else if (form.password.length < 6) errors.password = 'Password must be at least 6 characters'
     else if (form.password.length > 128) errors.password = 'Password must be 128 characters or fewer'
     if (form.password !== form.confirmPassword) errors.confirmPassword = "The passwords don't match"
   }

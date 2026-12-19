@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{baseUrl}}/auth/me"
+method: GET
+headers:
+  Authorization: Bearer {{token}}
+scripts:
+  - type: afterResponse
+    code: |-
+      const res = pm.response.json();
+
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      pm.test("Logging out the second login didn't log out this one", () => {
+          pm.expect(res.message).to.eql("Get my profile");
+          pm.expect(res.data.id).to.eql(Number(pm.collectionVariables.get("userId")));
+      });
+    language: text/javascript
+order: 4900

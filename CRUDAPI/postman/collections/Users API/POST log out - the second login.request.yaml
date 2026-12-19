@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{baseUrl}}/auth/logout"
+method: POST
+headers:
+  Authorization: Bearer {{secondToken}}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      pm.test("Says the token doesn't work anymore", () => {
+          pm.expect(pm.response.json().message).to.eql("Logged out. This token doesn't work anymore");
+      });
+    language: text/javascript
+order: 4700

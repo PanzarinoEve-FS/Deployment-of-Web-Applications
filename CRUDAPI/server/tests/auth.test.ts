@@ -1,11 +1,14 @@
 // Vitest + Supertest tests for the users routes, signing up, logging in, and CORS.
 import bcrypt from "bcrypt"
 import crypto from "crypto"
+import { promises as fs } from "fs"
 import jwt from "jsonwebtoken"
+import path from "path"
 import request from "supertest"
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest"
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest"
 import authConfig from "../config/auth"
 import User from "../models/User"
+import { sessionsFolder } from "../services/sessionService"
 import { hashPassword } from "../utils/password"
 import app from "./helpers/app"
 import { resetUsers, savedUsers, startDatabase, stopDatabase } from "./helpers/testDatabase"
@@ -17,6 +20,8 @@ const dates = { created_at: expect.any(String), updated_at: expect.any(String) }
 
 // A bcrypt hash with a cost of 10, the way hashPassword() saves a password.
 const BCRYPT_HASH = /^\$2b\$10\$[./A-Za-z0-9]{53}$/
+// A token's own id (its jti), which is its session's id: a random UUID, like "3b241101-e2bb-4255-8caf-4136c566a962".
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 
 // Log in and return the token.
 const loginAs = async (username: string, password = "password123"): Promise<string | undefined> => {
@@ -29,6 +34,14 @@ const tokenFor = async (username: string): Promise<string> => {
     const token = await loginAs(username)
     if (!token) throw new Error(`${username} couldn't log in`)
     return token
+}
+
+// The file a token's session is saved in on the server, and the user ids of every saved session.
+const sessionFile = (token: string) => path.join(sessionsFolder(), `${(jwt.decode(token) as jwt.JwtPayload).jti}.json`)
+const savedSessions = async (): Promise<number[]> => {
+    const names = await fs.readdir(sessionsFolder()).catch(() => [] as string[])
+    const files = names.filter((name) => name.endsWith(".json"))
+    return Promise.all(files.map(async (name) => JSON.parse(await fs.readFile(path.join(sessionsFolder(), name), "utf8")).user_id))
 }
 
 const newUser = {
@@ -44,6 +57,9 @@ beforeAll(async () => {
     password = await hashPassword("password123")
 })
 afterAll(() => stopDatabase())
+
+// Put back anything a test spied on, like bcrypt.compare.
+afterEach(() => vi.restoreAllMocks())
 
 // Every test starts with Steve and Bob.
 beforeEach(() => resetUsers([
@@ -96,9 +112,28 @@ describe("POST /api/users (sign up)", () => {
             fname: "fname must be text",
             email: "email must be a valid email address, like ada@example.com",
             username: "username must be 3 to 30 letters, numbers, dots, dashes or underscores",
-            password: "password must be at least 8 characters"
+            password: "password must be at least 6 characters"
         })
         expect(await savedUsers()).toHaveLength(2)
+    })
+
+    test("a password needs at least 6 characters: 5 gets a 400, and 6 is enough to sign up and log in", async () => {
+        const tooShort = await request(app).post("/api/auth/signup").send({ ...newUser, password: "abcde" })
+        expect(tooShort.status).toBe(400)
+        expect(tooShort.body.errors).toEqual({ password: "password must be at least 6 characters" })
+        expect(await savedUsers()).toHaveLength(2)
+
+        const enough = await request(app).post("/api/auth/signup").send({ ...newUser, password: "abcdef" })
+        expect(enough.status).toBe(201)
+        const login = await request(app).post("/api/auth/login").send({ username: "ada", password: "abcdef" })
+        expect(login.status).toBe(200)
+
+        // Changing it later has the same rule.
+        const auth = { Authorization: `Bearer ${login.body.token}` }
+        const shortChange = await request(app).put("/api/users/3").set(auth).send({ password: "12345" })
+        expect(shortChange.status).toBe(400)
+        expect(shortChange.body.errors).toEqual({ password: "password must be at least 6 characters" })
+        expect((await request(app).put("/api/users/3").set(auth).send({ password: "123456" })).status).toBe(200)
     })
 
     test("409 when the username or email is taken, in any case", async () => {
@@ -121,12 +156,14 @@ describe("POST /api/auth/signup", () => {
 
         expect(res.status).toBe(201)
         expect(res.body.message).toBe("Signed up and logged in")
+        expect(res.body.user_id).toBe(3)
         expect(res.body.expiresIn).toBe(authConfig.expiresIn)
         expect(res.body.data).toEqual({ id: 3, fname: "Ada", lname: "Lovelace", email: "ada@example.com", username: "ada", ...dates })
 
         const payload = jwt.verify(res.body.token, authConfig.secret) as jwt.JwtPayload
         expect(payload.sub).toBe("3")
         expect(payload.username).toBe("ada")
+        expect(payload.jti).toMatch(UUID)
 
         const me = await request(app).get("/api/auth/me").set("Authorization", `Bearer ${res.body.token}`)
         expect(me.status).toBe(200)
@@ -178,6 +215,21 @@ describe("POST /api/auth/signup", () => {
         expect(loser.body.token).toBeUndefined()
         expect(await savedUsers()).toHaveLength(3)
     })
+
+    test("500 when the new account's session can't be saved, and the account isn't kept, so signing up again works", async () => {
+        vi.spyOn(fs, "rename").mockRejectedValueOnce(Object.assign(new Error("The disk is full"), { code: "ENOSPC" }))
+
+        const failed = await request(app).post("/api/auth/signup").send(newUser)
+        expect(failed.status).toBe(500)
+        expect(failed.body.token).toBeUndefined()
+        expect((await savedUsers()).map((user) => user.username)).toEqual(["steve", "bob"])
+        expect(await fs.readdir(sessionsFolder())).toEqual([])
+
+        const again = await request(app).post("/api/auth/signup").send(newUser)
+        expect(again.status).toBe(201)
+        expect(again.body.data.username).toBe("ada")
+        expect(await savedSessions()).toEqual([again.body.user_id])
+    })
 })
 
 describe("POST /api/auth/login", () => {
@@ -187,11 +239,31 @@ describe("POST /api/auth/login", () => {
 
         expect(res.status).toBe(200)
         expect(res.body.message).toBe("Logged in")
+        expect(res.body.user_id).toBe(1)
         expect(res.body.data).toEqual({ id: 1, fname: "Steve", lname: "Smith", email: "steve@example.com", username: "steve", ...dates })
 
         const payload = jwt.verify(res.body.token, authConfig.secret) as jwt.JwtPayload
         expect(payload.sub).toBe("1")
         expect(payload.username).toBe("steve")
+        expect(payload.jti).toMatch(UUID)
+    })
+
+    test("/signin is the same route, by its name in the class video", async () => {
+        const res = await request(app).post("/api/auth/signin").send({ username: "steve", password: "password123" })
+
+        expect(res.status).toBe(200)
+        expect(res.body.message).toBe("Logged in")
+        expect(res.body.user_id).toBe(1)
+        expect(res.body.token).toEqual(expect.any(String))
+    })
+
+    test("every login gets a token with its own id", async () => {
+        const first = jwt.decode(await tokenFor("steve")) as jwt.JwtPayload
+        const second = jwt.decode(await tokenFor("steve")) as jwt.JwtPayload
+
+        expect(first.jti).toMatch(UUID)
+        expect(second.jti).toMatch(UUID)
+        expect(first.jti).not.toBe(second.jti)
     })
 
     test("200 logging in with an email, in any case", async () => {
@@ -210,6 +282,15 @@ describe("POST /api/auth/login", () => {
         expect(wrongPassword.body.message).toBe("Wrong username or password")
         expect(unknownUser.body.message).toBe("Wrong username or password")
         expect(wrongPassword.body.token).toBeUndefined()
+    })
+
+    test("a username that doesn't exist still gets a bcrypt check, so it takes as long as a wrong password", async () => {
+        const compare = vi.spyOn(bcrypt, "compare")
+        const res = await request(app).post("/api/auth/login").send({ username: "nobody", password: "password123" })
+
+        expect(res.status).toBe(401)
+        expect(compare).toHaveBeenCalledTimes(1)
+        expect(compare).toHaveBeenCalledWith("password123", expect.stringMatching(BCRYPT_HASH))
     })
 
     test("400 when the username or password is missing", async () => {
@@ -302,6 +383,139 @@ describe("GET /api/auth/me", () => {
     })
 })
 
+describe("POST /api/auth/logout", () => {
+
+    const logout = (token: string, path = "/api/auth/logout") =>
+        request(app).post(path).set("Authorization", `Bearer ${token}`)
+
+    test("200, and the token stops working right away, before it runs out", async () => {
+        const token = await tokenFor("bob")
+        const res = await logout(token)
+
+        expect(res.status).toBe(200)
+        expect(res.body.message).toBe("Logged out. This token doesn't work anymore")
+
+        const me = await request(app).get("/api/auth/me").set("Authorization", `Bearer ${token}`)
+        expect(me.status).toBe(401)
+        expect(me.body.message).toBe("Your login has expired or is not valid. Log in again")
+
+        const change = await request(app).put("/api/users/2").set("Authorization", `Bearer ${token}`).send({ lname: "Changed" })
+        expect(change.status).toBe(401)
+        expect((await savedUsers())[1].lname).toBe("Jones")
+    })
+
+    test("only that login is logged out: another login, like on a phone, keeps working", async () => {
+        const laptop = await tokenFor("bob")
+        const phone = await tokenFor("bob")
+        await logout(laptop)
+
+        const me = await request(app).get("/api/auth/me").set("Authorization", `Bearer ${phone}`)
+        expect(me.status).toBe(200)
+        expect(me.body.data.username).toBe("bob")
+    })
+
+    test("401 without a token, and 401 the second time a token is logged out (it's already off)", async () => {
+        const none = await request(app).post("/api/auth/logout")
+        expect(none.status).toBe(401)
+        expect(none.headers["www-authenticate"]).toBe("Bearer")
+        expect(none.body.message).toBe('Log in first, then send the token as "Authorization: Bearer <token>"')
+
+        const token = await tokenFor("bob")
+        expect((await logout(token)).status).toBe(200)
+        const again = await logout(token)
+        expect(again.status).toBe(401)
+        expect(again.body.message).toBe("Your login has expired or is not valid. Log in again")
+    })
+
+    test("/signout is the same route, and so is just the token without the word Bearer", async () => {
+        const token = await tokenFor("bob")
+        const res = await request(app).post("/api/auth/signout").set("Authorization", token)
+        expect(res.status).toBe(200)
+
+        const me = await request(app).get("/api/auth/me").set("Authorization", `Bearer ${token}`)
+        expect(me.status).toBe(401)
+    })
+
+    test("logging in saves a session file on the server, and logging out deletes it", async () => {
+        const token = await tokenFor("bob")
+        const { jti, exp } = jwt.decode(token) as jwt.JwtPayload
+        const file = sessionFile(token)
+
+        // The session ends when the token does. Only the server can read the file.
+        expect(JSON.parse(await fs.readFile(file, "utf8"))).toEqual({
+            sid: jti,
+            user_id: 2,
+            created_at: expect.any(String),
+            expires_at: new Date(exp! * 1000).toISOString(),
+        })
+        expect((await fs.stat(file)).mode & 0o777).toBe(0o600)
+
+        expect((await logout(token)).status).toBe(200)
+        await expect(fs.access(file)).rejects.toThrow()
+    })
+
+    test("a token whose session file is gone gets 401, like after the server restarts", async () => {
+        const token = await tokenFor("bob")
+        await fs.rm(sessionsFolder(), { recursive: true, force: true })
+
+        const me = await request(app).get("/api/auth/me").set("Authorization", `Bearer ${token}`)
+        expect(me.status).toBe(401)
+        expect(me.body.message).toBe("Your login has expired or is not valid. Log in again")
+
+        // Logging in again makes a new session.
+        const again = await tokenFor("bob")
+        expect((await request(app).get("/api/auth/me").set("Authorization", `Bearer ${again}`)).status).toBe(200)
+    })
+
+    test("a session only works for its own user, even in a token signed with the secret", async () => {
+        const { jti } = jwt.decode(await tokenFor("bob")) as jwt.JwtPayload
+        // Bob's session id, in a token that says it's Steve (user 1).
+        const mixed = jwt.sign({ username: "steve" }, authConfig.secret, { subject: "1", jwtid: jti, expiresIn: "1h" })
+
+        const me = await request(app).get("/api/auth/me").set("Authorization", `Bearer ${mixed}`)
+        expect(me.status).toBe(401)
+    })
+
+    test("401 for a token without an id or an end time, like the ones made before logging out was added", async () => {
+        const noId = jwt.sign({ username: "bob" }, authConfig.secret, { subject: "2", expiresIn: "1h" })
+        const noEnd = jwt.sign({ username: "bob" }, authConfig.secret, { subject: "2", jwtid: crypto.randomUUID() })
+
+        for (const token of [noId, noEnd]) {
+            const res = await request(app).get("/api/auth/me").set("Authorization", `Bearer ${token}`)
+            expect(res.status).toBe(401)
+            expect(res.body.message).toBe("Your login has expired or is not valid. Log in again")
+        }
+    })
+
+    test("500 when the session can't be read, so a token never gets in without one", async () => {
+        const token = await tokenFor("bob")
+        vi.spyOn(fs, "readFile").mockRejectedValueOnce(Object.assign(new Error("The disk can't be read"), { code: "EIO" }))
+
+        const res = await request(app).get("/api/auth/me").set("Authorization", `Bearer ${token}`)
+        expect(res.status).toBe(500)
+        expect(res.body.data).toBeUndefined()
+    })
+
+    test("500 when logging out can't delete the session, and the token keeps working so you can try again", async () => {
+        const token = await tokenFor("bob")
+        vi.spyOn(fs, "unlink").mockRejectedValueOnce(Object.assign(new Error("The disk can't be written"), { code: "EACCES" }))
+
+        expect((await logout(token)).status).toBe(500)
+        const me = await request(app).get("/api/auth/me").set("Authorization", `Bearer ${token}`)
+        expect(me.status).toBe(200)
+    })
+
+    test("500 when the session can't be saved, and no token is sent", async () => {
+        vi.spyOn(fs, "rename").mockRejectedValueOnce(Object.assign(new Error("The disk is full"), { code: "ENOSPC" }))
+
+        const res = await request(app).post("/api/auth/login").send({ username: "bob", password: "password123" })
+        expect(res.status).toBe(500)
+        expect(res.body.token).toBeUndefined()
+        // Nothing half-written is left behind.
+        expect(await fs.readdir(sessionsFolder())).toEqual([])
+    })
+})
+
 describe("GET /api/users", () => {
 
     test("200 with every user, without passwords", async () => {
@@ -391,11 +605,18 @@ describe("DELETE /api/users/:id", () => {
         const notYours = await request(app).delete("/api/users/1").set(auth)
         expect(notYours.status).toBe(403)
 
+        // Bob has two logins and Steve has one.
+        await loginAs("bob")
+        await loginAs("steve")
+        expect((await savedSessions()).sort()).toEqual([1, 2, 2])
+
         const res = await request(app).delete("/api/users/2").set(auth)
         expect(res.status).toBe(200)
         expect(res.body.message).toBe("User deleted")
         expect(res.body.data).toEqual({ id: 2, fname: "Bob", lname: "Jones", email: "bob@example.com", username: "bob", ...dates })
         expect(await savedUsers()).toHaveLength(1)
+        // All of Bob's sessions are deleted from the server, and Steve's is still there.
+        expect(await savedSessions()).toEqual([1])
 
         const me = await request(app).get("/api/auth/me").set(auth)
         expect(me.status).toBe(401)

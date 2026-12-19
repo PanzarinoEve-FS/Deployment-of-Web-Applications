@@ -45,6 +45,7 @@ A bare-bones static site built with [Next.js](https://nextjs.org) and served und
 | **4.1: Signing Up Users - API**                                     | https://github.com/PanzarinoEve-FS/Deployment-of-Web-Applications/blob/main/CRUDAPI/server/controllers/authController.ts (see [Accounts and logins](#accounts-and-logins-41-to-43)) |
 | **4.2: Protecting Routes - API**                                    | https://github.com/PanzarinoEve-FS/Deployment-of-Web-Applications/blob/main/CRUDAPI/server/middleware/requireAuth.ts              |
 | **4.3: Signing Users In - API**                                     | https://github.com/PanzarinoEve-FS/Deployment-of-Web-Applications/blob/main/CRUDAPI/server/services/passport.ts                   |
+| **4.4: Front-End Authentication - React Web**                       | https://github.com/PanzarinoEve-FS/Deployment-of-Web-Applications/blob/main/CRUDAPI/src/services/auth.service.ts (see [Front-end authentication](#front-end-authentication-44)) |
 | **Updating Your Static Website: Password Hashing**                  | https://panzarinoeve-fs.github.io/Deployment-of-Web-Applications/posts/password-hashing-why-my-api-never-saves-your-password/     |
 
 ## What's where
@@ -67,6 +68,7 @@ A bare-bones static site built with [Next.js](https://nextjs.org) and served und
 | `jekyll/_config.yml`           | Blog settings: title, menu, footer content, post addresses        |
 | `.github/workflows/deploy.yml` | Builds the blog, the Next.js site and the React Native app's web version, and deploys them to GitHub Pages on every push |
 | `CRUDAPI/src/app/`             | The MERN app's pages (React with Next.js)                         |
+| `CRUDAPI/src/services/`        | The pages' login calls (4.4): `auth.service.ts`, `auth-header.ts` and `users.service.ts` |
 | `CRUDAPI/server/`              | The MERN app's API: Express routes, controllers and Mongoose models |
 | `CRUDAPI/server.ts`            | Starts one Node server for the API and the pages                  |
 | `my-app/`                      | The React Native app. Its files are listed in [The React Native app](#the-react-native-app) |
@@ -103,21 +105,67 @@ Color Pallettes is the colors and pallettes app from my Server-Side Languages cl
 
 ### Accounts and logins (4.1 to 4.3)
 
-| API route               | What it does                                                           |
-| ----------------------- | ---------------------------------------------------------------------- |
-| `POST /api/auth/signup` | Make an account and log in at once. The answer has a token (a JWT)     |
-| `POST /api/auth/login`  | Log in with a username (or email) and a password, and get a token      |
-| `GET /api/auth/me`      | The logged in user. Send the token as `Authorization: Bearer <token>` |
+| API route                               | What it does                                                                     |
+| --------------------------------------- | -------------------------------------------------------------------------------- |
+| `POST /api/auth/signup`                 | Make an account and log in at once. The answer has a token (a JWT) and `user_id` |
+| `POST /api/auth/login` (or `/signin`)   | Log in with a username (or email) and a password, and get a token and `user_id`  |
+| `GET /api/auth/me`                      | The logged in user. Send the token as `Authorization: Bearer <token>`            |
+| `POST /api/auth/logout` (or `/signout`) | Log out. That token stops working right away                                     |
 
-- **The authentication controller** (`server/controllers/authController.ts`) has `signup`, `signin` and `getMe`, and `server/routes/auth.ts` connects them to the routes above.
+- **The authentication controller** (`server/controllers/authController.ts`) has `signup`, `signin`, `getMe` and `signout`, and `server/routes/auth.ts` connects them to the routes above. `/signin` and `/signout` are the class video's names, and they work the same as `/login` and `/logout`.
 - **The User model** (`server/models/User.ts`) only saves an email that matches `/^\S+@\S+\.\S+$/`: some text, an @, more text, a dot and more text, with no spaces.
+- **A password needs at least 6 characters** (and at most 128). The API checks it when you sign up or change it (`server/utils/userRules.ts`), and the Register and Profile pages check it first, with the same message.
 - **Passwords are never saved as plain text.** Right before a user is saved, the model's `pre('save')` hook salts and hashes a new or changed password with [bcrypt](https://www.npmjs.com/package/bcrypt) (`server/utils/password.ts`). Logging in checks a password with `bcrypt.compare()`.
 - **The password never leaves the server.** It has `select: false`, so queries leave it out, and a user turned into JSON drops it too.
 - **[Passport](https://www.passportjs.org) checks every login** (`server/services/passport.ts`), with two strategies:
-  - **JWT (4.2)** reads the token from the `Authorization` header, as `Bearer <token>` or just the token (the way the class video's code reads it), checks its signature and finds its user. `requireAuth` (`server/middleware/requireAuth.ts`) runs it before `GET /api/auth/me`, `PUT /api/users/:id` and `DELETE /api/users/:id`. A missing or bad token gets a 401, and `ownAccountOnly` sends a 403 when the token is for someone else's account.
-  - **Local (4.3)** finds the user by username or email and checks the password with bcrypt. `requireSignin` runs it before `signin`, which sends back the token. A missing username or password gets a 400, and a wrong one gets a 401. It only reads the body, so a password never ends up in a web address.
+  - **JWT (4.2)** reads the token from the `Authorization` header, as `Bearer <token>` or just the token (the way the class video's code reads it), checks its signature and that its session is still on the server, and finds its user. `requireAuth` (`server/middleware/requireAuth.ts`) runs it before `GET /api/auth/me`, `POST /api/auth/logout`, `PUT /api/users/:id` and `DELETE /api/users/:id`. A missing or bad token gets a 401, and `ownAccountOnly` sends a 403 when the token is for someone else's account.
+  - **Local (4.3)** finds the user by username or email and checks the password with bcrypt. `requireSignin` runs it before `signin`, which sends back the token and `user_id`, like the class video's `signin`. A missing username or password gets a 400, and a wrong one gets a 401. It only reads the body, so a password never ends up in a web address. A username that doesn't exist still gets a bcrypt check, against a hash of a password nobody knows, so it takes as long as a wrong password, and the time doesn't give away which usernames exist.
+- **Logging out (4.3).** A JWT keeps working until it runs out, so logging out has to tell the server. `POST /api/auth/logout` deletes that login's session file (see [Sessions on the server](#sessions-on-the-server-no-cookies)), and its token stops working right away.
+  - Only that one login is logged out. Another login, like on a phone, keeps working.
+  - The pages' Log out button calls it too. You're logged out on the page right away, even if the server can't be reached.
+  - A token from before the sessions has no session file, so it's turned away, and that user logs in once more.
 - **The token's secret** is `JWT_SECRET` in `.env.local` (Config Vars on Heroku), so it's not in the code or on GitHub.
 - Accounts made before bcrypt have an older scrypt hash. They still log in, and that login saves a bcrypt hash in its place.
+
+### Sessions on the server (no cookies)
+
+Every login has a session, and the server keeps it in a file, so it isn't kept in the browser. Each one is `CRUDAPI/sessions/<session id>.json`:
+
+```json
+{
+  "sid": "0b7c1f8e-5d2a-4c3e-9f6a-1e2d3c4b5a69",
+  "user_id": 3,
+  "created_at": "2026-12-19T21:00:00.000Z",
+  "expires_at": "2026-12-19T23:00:00.000Z"
+}
+```
+
+- **Signing up or logging in** makes a new session file (`server/services/sessionService.ts`). The session's id is the token's id (its `jti`), and the session ends when the token runs out.
+- **A token only works while its session file is there.** On every request that needs a login, the JWT strategy reads the file and checks it's for the same user as the token.
+- **Logging out deletes the file**, and deleting an account deletes all of its sessions. A session that ran out is deleted the next time it's read, and about once an hour a login clears out the rest that ran out.
+- **No cookies.** The browser only keeps the token, in localStorage, and sends it in the `Authorization` header. It doesn't keep the user: after a reload, `GET /api/auth/me` says who's logged in.
+- **Where the files are.** The folder is `sessions/` in the folder the server starts in, or `SESSIONS_DIR` in `.env.local`. Only the account the server runs as can open it, and `.gitignore` keeps it off GitHub.
+- **On Heroku** the files are deleted whenever the app restarts or deploys, which happens at least once a day, so anyone logged in then logs in again. A token only lasts 2 hours anyway. Saving the sessions in MongoDB instead would keep them through a restart.
+- When a browser blocks all cookies, it usually blocks localStorage too. Logging in still works then, but only until the page reloads.
+
+### Front-end authentication (4.4)
+
+The pages log in the way the class video's React app does, with three services in `CRUDAPI/src/services/`:
+
+| File               | What it does                                                                                                                          |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `auth.service.ts`  | `signup`, `login`, `logout` and `getCurrentUser`, plus `getMe`. Signing up or logging in saves the token in localStorage              |
+| `auth-header.ts`   | `authHeader()`: `{ Authorization: 'Bearer <token>' }` while someone is logged in, and `{}` when no one is                             |
+| `users.service.ts` | `updateUser` and `deleteUser` for the Profile page. Both send `authHeader()`                                                          |
+
+- **Signing up** (`/register`) sends all five fields to `POST /api/auth/signup`. Its answer has the token, so you're logged in right away, with no second request.
+- **Logging in** (`/login`) sends the username (or email) and the password to `POST /api/auth/signin`.
+- **The current user.** When the app opens, `AuthProvider` (`src/context/AuthProvider.tsx`) loads the token saved in localStorage and starts with `AuthService.getCurrentUser()`, like the `currentUser` hook in the video's `App.js`. Only the token is saved, so `GET /api/auth/me` checks it and says who's logged in before a page shows. It reads the token before the first render, so a page never shows you logged out for a moment first.
+  - If the server can't be reached then, you're a guest until the next reload, and the token stays saved for it.
+- **Requests that need a login** send `authHeader()`: your profile, changing or deleting your account, and the Search page, which sends the token like Postman's Authorization tab.
+- **Logging out** forgets the saved login and has the API delete its session (`POST /api/auth/logout`), so the token stops working.
+- **Logged in or logged out.** The navbar shows Login and Register, or Profile, your username and Log out. A hidden status also reads out "Logged in as @username" or "Logged out" to screen readers when it changes.
+- Next.js has its own router, so there's no `<BrowserRouter>`. `src/app/layout.tsx` and `src/components/Providers.tsx` do the job of the video's `index.js` and `App.js`.
 
 ### Run it locally
 
@@ -133,7 +181,7 @@ npm run dev
 
 Then open http://localhost:3000. The seed adds 7 pallettes, 105 colors and the demo account, `eve` / `password123`.
 
-`npm test` runs the automated tests, which are also from that class. They use their own MongoDB databases and delete them afterwards.
+`npm test` runs the automated tests, which are also from that class. They use their own MongoDB databases and session folders, and delete them afterwards.
 
 ## The React Native app
 

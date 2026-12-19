@@ -2,7 +2,8 @@
 // server/services/passport.ts).
 // - requireAuth (4.2) protects the routes that need a login, like PUT /api/users/:id.
 //   It runs Passport's jwt strategy on the Authorization header ("Bearer <token>"
-//   or just the token) and puts the logged in user on req.user.
+//   or just the token), puts the logged in user on req.user, and puts the token's
+//   id and end time on req.authInfo (for logging out).
 // - requireSignin (4.3) runs Passport's local strategy on the username (or email)
 //   and password that POST /api/auth/login was sent.
 // - ownAccountOnly then makes sure the :id is the logged in user's.
@@ -30,11 +31,13 @@ export const requireAuth = (req: Request, res: Response, next: NextFunction) => 
     // that isn't a working token gets TOKEN_INVALID below.)
     if (!jwtFromRequest(req)) return unauthorized(req, res, messages.TOKEN_REQUIRED);
 
-    passport.authenticate('jwt', { session: false }, (error: unknown, user: PublicUser | false) => {
+    passport.authenticate('jwt', { session: false }, (error: unknown, user: PublicUser | false, info?: Express.AuthInfo) => {
         if (error) return next(error);
-        // Expired, changed, signed with a different secret, or the user is gone.
+        // Expired, changed, signed with a different secret, logged out, or the user is gone.
         if (!user) return unauthorized(req, res, messages.TOKEN_INVALID);
         req.user = user;
+        // The token's id and end time, so POST /api/auth/logout can log it out.
+        req.authInfo = info;
         next();
     })(req, res, next);
 };

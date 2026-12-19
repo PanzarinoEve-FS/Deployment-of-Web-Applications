@@ -1,7 +1,11 @@
-// The login session: { token, user }.
-// It's kept in memory for the requests, and in localStorage so a page reload
-// doesn't log you out. AuthProvider (context/AuthProvider.tsx) is the only thing that changes it.
-// Only the browser has localStorage, so this only runs there.
+// The login in this browser: { token, user }.
+// The session itself is kept on the server, as a file (server/services/sessionService.ts),
+// so the browser only saves the token in localStorage, not the user. That's what keeps
+// a page reload from logging you out. No cookies are used: the token goes in the
+// Authorization header (services/auth-header.ts).
+// AuthService (services/auth.service.ts) saves it when you sign up or log in and clears
+// it when you log out, and AuthProvider (context/AuthProvider.tsx) keeps it in step with
+// the login it shows. Only the browser has localStorage, so this only runs there.
 import type { Session, User } from '../types/api'
 import { asObject } from '../utils/format'
 import { readJSON, removeItem, writeJSON } from '../utils/storage'
@@ -32,13 +36,13 @@ function isExpired(token: string): boolean {
   return expiresAt !== null && expiresAt <= Date.now()
 }
 
-// The saved session from the last visit: { session, expired }.
-// session is null when there isn't one, and a token that already ran out isn't kept (expired is then true, so the login page can say so).
+// The token saved from the last visit: { session, expired }.
+// session is { token, user: null }, since only the token is saved. AuthProvider asks the
+// server who it's for (GET /auth/me). session is null when nothing is saved, and a token
+// that already ran out isn't kept (expired is then true, so the login page can say so).
 export function restoreSession(): { session: Session | null; expired: boolean } {
-  const saved = asObject(readJSON(KEY))
-  const token = saved?.token
-  const user = saved?.user
-  if (typeof token !== 'string' || !isUser(user)) {
+  const token = asObject(readJSON(KEY))?.token
+  if (typeof token !== 'string' || token === '') {
     clearSession()
     return { session: null, expired: false }
   }
@@ -46,25 +50,24 @@ export function restoreSession(): { session: Session | null; expired: boolean } 
     clearSession()
     return { session: null, expired: true }
   }
-  current = { token, user }
+  current = { token, user: null }
   return { session: current, expired: false }
 }
 
+// Keep the login for the requests, and save its token for the next page load.
 export function saveSession(session: Session): void {
   current = session
-  writeJSON(KEY, session)
+  writeJSON(KEY, { token: session.token })
 }
 
-export function clearSession(): void {
+// Forget the login. keepSaved leaves the token in localStorage, so the next page
+// load tries it again (for when the server can't be reached to check it).
+export function clearSession({ keepSaved = false }: { keepSaved?: boolean } = {}): void {
   current = null
-  removeItem(KEY)
+  if (!keepSaved) removeItem(KEY)
 }
 
+// The login right now, or null when no one is logged in.
 export function getSession(): Session | null {
   return current
-}
-
-// The token every request sends (api/client.ts), or null when no one is logged in.
-export function getToken(): string | null {
-  return current?.token ?? null
 }

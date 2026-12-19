@@ -22,6 +22,9 @@ scripts:
           pm.expect(res.data.id).to.eql(Number(pm.collectionVariables.get("userId")));
           pm.expect(res.data).to.not.have.property("password");
       });
+      pm.test("Sends back user_id too, like the class video's signin", () => {
+          pm.expect(res.user_id).to.eql(Number(pm.collectionVariables.get("userId")));
+      });
 
       // Save the token so the requests that need a login can send it.
       if (res.token) {

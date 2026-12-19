@@ -31,11 +31,12 @@ const messages = {
     FIELD_TOO_LONG: (field: string, max: number) => `${field} must be ${max} characters or fewer`,
     EMAIL_INVALID: 'email must be a valid email address, like ada@example.com',
     USERNAME_INVALID: 'username must be 3 to 30 letters, numbers, dots, dashes or underscores',
-    PASSWORD_TOO_SHORT: 'password must be at least 8 characters',
+    PASSWORD_TOO_SHORT: 'password must be at least 6 characters',
 
-    // Signing up and logging in (server/controllers/authController.ts, server/middleware/requireAuth.ts)
+    // Signing up, logging in and logging out (server/controllers/authController.ts, server/middleware/requireAuth.ts)
     SIGNED_UP: 'Signed up and logged in',
     LOGGED_IN: 'Logged in',
+    LOGGED_OUT: "Logged out. This token doesn't work anymore",
     PROFILE_FOUND: 'Get my profile',
     LOGIN_FIELDS_REQUIRED: 'username (or email) and password are required',
     LOGIN_FAILED: 'Wrong username or password',

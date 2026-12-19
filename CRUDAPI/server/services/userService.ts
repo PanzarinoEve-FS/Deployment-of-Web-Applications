@@ -29,7 +29,7 @@ export type PublicUser = {
 };
 
 // A user the way it's saved. The password is only there when a query asks for it.
-type SavedUser = PublicUser & { password?: string };
+export type SavedUser = PublicUser & { password?: string };
 
 // The fields a new user is saved with. The password is the one that was typed: the model hashes it.
 type NewUser = Required<UserFields>;

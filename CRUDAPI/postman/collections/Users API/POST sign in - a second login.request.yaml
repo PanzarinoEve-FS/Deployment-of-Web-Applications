@@ -1,0 +1,33 @@
+$kind: http-request
+url: "{{baseUrl}}/auth/signin"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "username": "{{username}}",
+      "password": "password123"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      const res = pm.response.json();
+
+      pm.test("Status is 200", () => pm.response.to.have.status(200));
+      pm.test("/signin logs in like /login, with a token and user_id", () => {
+          pm.expect(res.message).to.eql("Logged in");
+          pm.expect(res.token).to.be.a("string");
+          pm.expect(res.user_id).to.eql(Number(pm.collectionVariables.get("userId")));
+      });
+      pm.test("It's a new token, not the first login's", () => {
+          pm.expect(res.token).to.not.eql(pm.collectionVariables.get("token"));
+      });
+
+      // Save it as a second login, like one on a phone, for the log out requests below.
+      if (res.token) {
+          pm.collectionVariables.set("secondToken", res.token);
+      }
+    language: text/javascript
+order: 4600

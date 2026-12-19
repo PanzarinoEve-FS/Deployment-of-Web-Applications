@@ -21,13 +21,15 @@ export interface User {
   updated_at: string
 }
 
-// What the browser keeps for a login (api/session.ts).
+// A login in the browser (api/session.ts): its token, and who it's for. Only the token
+// is saved in localStorage. The server keeps the session, so after a page load user is
+// null until GET /auth/me says who's logged in.
 export interface Session {
   token: string
-  user: User
+  user: User | null
 }
 
-// POST /users (sign up) sends these, and PUT /users/:id any of them.
+// POST /auth/signup sends these, and PUT /users/:id any of them.
 export interface NewUser {
   fname: string
   lname: string
@@ -115,10 +117,12 @@ export interface ErrorResponse {
   errors?: Record<string, string>
 }
 
-// POST /auth/login
-export interface LoginResponse {
+// The answer to POST /auth/signup and POST /auth/signin (or /auth/login): the token,
+// user_id (like the class video's API) and the user.
+export interface AuthResponse {
   message: string
   token: string
+  user_id: number
   expiresIn: string
   data: User
 }

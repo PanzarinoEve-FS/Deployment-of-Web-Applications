@@ -25,8 +25,15 @@ describe('checkUserForm', () => {
     expect(errors).toEqual({
       email: 'Enter an email address like ada@example.com',
       username: 'Use 3 to 30 letters, numbers, dots, dashes or underscores',
-      password: 'Password must be at least 8 characters',
+      password: 'Password must be at least 6 characters',
     })
+  })
+
+  test('a password needs at least 6 characters: 5 is too short, and 6 is enough', () => {
+    expect(checkUserForm({ ...good, password: 'abcde', confirmPassword: 'abcde' })).toEqual({
+      password: 'Password must be at least 6 characters',
+    })
+    expect(checkUserForm({ ...good, password: 'abcdef', confirmPassword: 'abcdef' })).toEqual({})
   })
 
   test('the passwords have to match', () => {

@@ -1,6 +1,7 @@
 'use client'
 
-// The Register page: make an account (POST /users), then you're logged in right away.
+// The Register page: make an account (AuthService.signup, POST /auth/signup). The answer
+// has a token, so you're logged in right away.
 import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { errorMessage, fieldErrors } from '../../api/errors'
 import Alert from '../../components/Alert'
@@ -88,7 +89,7 @@ export default function RegisterPage() {
             value={form.password}
             onChange={handleChange}
             error={errors.password}
-            hint="At least 8 characters"
+            hint="At least 6 characters"
             autoComplete="new-password"
           />
           <FormField

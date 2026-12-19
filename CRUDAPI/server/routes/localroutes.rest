@@ -11,7 +11,7 @@
 GET {{baseUrl}}
 
 
-############ Users and logging in
+############ Users, logging in and logging out
 
 ### Create a user (sign up)
 # @name createUser
@@ -49,6 +49,29 @@ Authorization: Bearer {{login.response.body.$.token}}
 ### My profile again, with just the token and no "Bearer ", the way the class video's code reads it
 GET {{baseUrl}}/auth/me
 Authorization: {{login.response.body.$.token}}
+
+### Log in a second time, like on a phone, with /signin (the class video's name for it).
+# It's the same as /login. Both responses have the token and user_id.
+# @name signin
+POST {{baseUrl}}/auth/signin
+Content-Type: application/json
+
+{
+    "username": "{{createUser.response.body.$.data.username}}",
+    "password": "password123"
+}
+
+### Log out the second login. Its token stops working right away. /signout does the same.
+POST {{baseUrl}}/auth/logout
+Authorization: Bearer {{signin.response.body.$.token}}
+
+### My profile with the logged out token: 401
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{signin.response.body.$.token}}
+
+### My profile with the first login: it still works, because only the second one was logged out
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{login.response.body.$.token}}
 
 ### Update my own account. Only the fields sent change.
 PUT {{baseUrl}}/users/{{login.response.body.$.data.id}}
@@ -287,6 +310,18 @@ Content-Type: application/json
     "email": "grace@example",
     "username": "grace{{$timestamp}}",
     "password": "password123"
+}
+
+### Sign up with a password under 6 characters (400)
+POST {{baseUrl}}/auth/signup
+Content-Type: application/json
+
+{
+    "fname": "Grace",
+    "lname": "Hopper",
+    "email": "grace{{$timestamp}}@example.com",
+    "username": "grace{{$timestamp}}",
+    "password": "12345"
 }
 
 ### No login token (401). The WWW-Authenticate header says to send a Bearer token.

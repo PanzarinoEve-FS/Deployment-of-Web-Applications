@@ -1,6 +1,7 @@
 'use client'
 
-// The Login page: log in with a username (or email) and password (POST /auth/login).
+// The Login page: log in with a username (or email) and password (AuthService.login,
+// POST /auth/signin).
 // Afterwards you go back to the page you wanted, or to Search.
 import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { errorMessage } from '../../api/errors'

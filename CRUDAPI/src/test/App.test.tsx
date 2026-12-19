@@ -2,28 +2,36 @@
 // and the search page loading its first results.
 import { fireEvent, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
-import * as auth from '../api/auth'
 import * as explorer from '../api/explorer'
-import { saveSession } from '../api/session'
-import * as users from '../api/users'
+import { clearSession, saveSession } from '../api/session'
+import authHeader from '../services/auth-header'
+import AuthService from '../services/auth.service'
+import UsersService from '../services/users.service'
 import { collectionKey, searchKey } from '../utils/storageKeys'
 import { ada } from './helpers/ada'
 import { renderApp } from './helpers/renderApp'
 
 vi.mock('../api/client', () => ({ default: { get: vi.fn(() => Promise.resolve({ data: { message: 'Service is up' } })) } }))
-vi.mock('../api/auth', () => ({ login: vi.fn(), getMe: vi.fn() }))
-vi.mock('../api/users', () => ({ createUser: vi.fn(), updateUser: vi.fn(), deleteUser: vi.fn() }))
+// The server calls are mocked. getCurrentUser stays real: it's the saved login.
+vi.mock('../services/auth.service', async (importOriginal) => {
+  const { default: real } = await importOriginal<typeof import('../services/auth.service')>()
+  return { default: { ...real, signup: vi.fn(), login: vi.fn(), logout: vi.fn(), getMe: vi.fn() } }
+})
+vi.mock('../services/users.service', () => ({ default: { updateUser: vi.fn(), deleteUser: vi.fn() } }))
 vi.mock('../api/explorer', () => ({ sendRequest: vi.fn() }))
 
-const { getMe, login } = vi.mocked(auth)
+const { getMe, login, logout, signup } = vi.mocked(AuthService)
 const { sendRequest } = vi.mocked(explorer)
-const { createUser, deleteUser } = vi.mocked(users)
+const { deleteUser } = vi.mocked(UsersService)
 
 const tokenFor = (seconds: number) => `header.${btoa(JSON.stringify({ sub: '3', exp: Math.floor(Date.now() / 1000) + seconds })).replace(/=+$/, '')}.signature`
-const loggedIn = () => ({ message: 'Logged in', token: tokenFor(3600), expiresIn: '1h', data: ada })
+const loggedIn = () => ({ message: 'Logged in', token: tokenFor(3600), user_id: 3, expiresIn: '1h', data: ada })
+// The hidden "Logged in" / "Logged out" status in the navbar.
+const loginStatus = () => document.querySelector('.navbar [role="status"]')?.textContent
 
 beforeEach(() => {
   vi.clearAllMocks()
+  logout.mockResolvedValue(undefined)
   sendRequest.mockResolvedValue({
     status: 200,
     statusText: 'OK',
@@ -48,6 +56,7 @@ describe('App', () => {
     expect(sendRequest).toHaveBeenCalledWith(expect.objectContaining({ method: 'GET', path: 'pallettes?page=1&limit=6' }))
     const nav = screen.getByRole('navigation', { name: 'Main' })
     expect([...nav.querySelectorAll('a')].map((link) => link.textContent)).toEqual(['Search', 'Pallettes', 'Colors', 'Login', 'Register'])
+    expect(loginStatus()).toBe('Logged out')
   })
 
   test('a guest is sent to Login from Profile, and comes back to Profile after logging in', async () => {
@@ -61,11 +70,18 @@ describe('App', () => {
 
     expect(await screen.findByRole('heading', { name: 'Ada Lovelace' })).toBeTruthy()
     expect(login).toHaveBeenCalledWith('ada', 'password123')
+    expect(loginStatus()).toBe('Logged in as @ada')
   })
 
   test("logging out on Search keeps you there as a guest, without your searches", async () => {
-    saveSession({ token: tokenFor(3600), user: ada })
+    const token = tokenFor(3600)
+    saveSession({ token, user: ada })
     getMe.mockResolvedValue(ada)
+    // The header AuthService.logout() would send, read when it's called.
+    let sentHeader: unknown = null
+    logout.mockImplementation(async () => {
+      sentHeader = authHeader()
+    })
     localStorage.setItem(searchKey(3), '{"method":"GET","path":"colors?sort=name","history":[{"method":"GET","path":"colors?sort=name"}]}')
     renderApp('/search')
 
@@ -77,11 +93,27 @@ describe('App', () => {
     expect(screen.queryByTitle('GET /colors?sort=name')).toBeNull()
     expect(localStorage.getItem(searchKey())).not.toContain('colors?sort=name')
     expect(localStorage.getItem(searchKey(3))).toContain('colors?sort=name')
+    // The API was told too (AuthService.logout, POST /auth/logout), while the token was still saved.
+    expect(logout).toHaveBeenCalledTimes(1)
+    expect(sentHeader).toEqual({ Authorization: `Bearer ${token}` })
+    expect(loginStatus()).toBe('Logged out')
+  })
+
+  test("Log out still logs you out when the server can't be reached", async () => {
+    saveSession({ token: tokenFor(3600), user: ada })
+    getMe.mockResolvedValue(ada)
+    logout.mockRejectedValue(new Error('Network Error'))
+    renderApp('/search')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Log out' }))
+
+    expect(await screen.findByRole('link', { name: 'Login' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Log out' })).toBeNull()
+    expect(logout).toHaveBeenCalledTimes(1)
   })
 
   test('registering logs you in and lands on Profile with a welcome', async () => {
-    createUser.mockResolvedValue({ ...ada })
-    login.mockResolvedValue(loggedIn())
+    signup.mockResolvedValue({ ...loggedIn(), message: 'Signed up and logged in' })
     renderApp('/register')
 
     fireEvent.change(screen.getByLabelText('First name'), { target: { value: 'Ada' } })
@@ -94,7 +126,10 @@ describe('App', () => {
 
     expect(await screen.findByText('Welcome, Ada! Your account is ready.')).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Profile' })).toBeTruthy()
-    expect(createUser).toHaveBeenCalledWith({ fname: 'Ada', lname: 'Lovelace', email: 'ada@example.com', username: 'ada', password: 'password123' })
+    expect(signup).toHaveBeenCalledWith({ fname: 'Ada', lname: 'Lovelace', email: 'ada@example.com', username: 'ada', password: 'password123' })
+    // The sign up answer has the token, so there's no second request to log in.
+    expect(login).not.toHaveBeenCalled()
+    expect(loginStatus()).toBe('Logged in as @ada')
   })
 
   test('a wrong password shows the server message and stays on Login', async () => {
@@ -109,13 +144,33 @@ describe('App', () => {
     expect(screen.getByRole('heading', { name: 'Log in' })).toBeTruthy()
   })
 
-  test('after a reload, a saved login is checked before the page shows', async () => {
-    saveSession({ token: tokenFor(3600), user: ada })
+  test('after a reload, the saved token is checked, and the server says who it is, before the page shows', async () => {
+    // Like after a reload: only the token is in localStorage, and nothing is in memory yet.
+    clearSession()
+    localStorage.setItem('color-pallettes-session', JSON.stringify({ token: tokenFor(3600) }))
     getMe.mockResolvedValue({ ...ada, fname: 'Augusta' })
     renderApp('/profile')
 
     expect(screen.getByText('Checking your login…')).toBeTruthy()
+    expect(loginStatus()).toBe('')
     expect(await screen.findByRole('heading', { name: 'Augusta Lovelace' })).toBeTruthy()
+    expect(loginStatus()).toBe('Logged in as @ada')
+    expect(getMe).toHaveBeenCalledTimes(1)
+  })
+
+  test("if the server can't be reached after a reload, you're a guest for now, and the token stays saved", async () => {
+    const token = tokenFor(3600)
+    clearSession()
+    localStorage.setItem('color-pallettes-session', JSON.stringify({ token }))
+    getMe.mockRejectedValue({ isAxiosError: true, message: 'Network Error', request: {} })
+    renderApp('/search')
+
+    expect(await screen.findByRole('link', { name: 'Login' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Search' })).toBeTruthy()
+    expect(loginStatus()).toBe('Logged out')
+    // Requests go out as a guest, and the next page load tries the token again.
+    expect(authHeader()).toEqual({})
+    expect(JSON.parse(localStorage.getItem('color-pallettes-session') ?? 'null')).toEqual({ token })
   })
 
   test('a saved login the server turns down goes back to Login with a message', async () => {
@@ -153,6 +208,19 @@ describe('App', () => {
     expect(localStorage.getItem(collectionKey('colors', 3))).toBeNull()
     expect(localStorage.getItem('color-pallettes-session')).toBeNull()
     vi.restoreAllMocks()
+  })
+
+  test("a login answer without a token doesn't log you in", async () => {
+    login.mockResolvedValue({ ...loggedIn(), token: '' })
+    renderApp('/login')
+
+    fireEvent.change(screen.getByLabelText('Username or email'), { target: { value: 'ada' } })
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'password123' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Log in' }))
+
+    expect(await screen.findByText("The server didn't send a login token. Try again.")).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Log in' })).toBeTruthy()
+    expect(loginStatus()).toBe('Logged out')
   })
 
   test('logging in adds Profile to the navbar', async () => {

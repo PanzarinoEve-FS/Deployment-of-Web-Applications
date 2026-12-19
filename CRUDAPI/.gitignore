@@ -10,6 +10,9 @@ dist/
 # test coverage
 coverage/
 
+# the login sessions the server saves (server/services/sessionService.ts)
+sessions/
+
 # env files hold live keys (the MongoDB Atlas connection string, the JWT
 # secret), so none of them are committed. .env.example has no secrets.
 .env*

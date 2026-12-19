@@ -28,6 +28,7 @@ scripts:
       pm.test("Status is 201 Created", () => pm.response.to.have.status(201));
       pm.test("Message is Signed up and logged in", () => pm.expect(res.message).to.eql("Signed up and logged in"));
       pm.test("Sends back a token, so the new user is logged in right away", () => pm.expect(res.token).to.be.a("string"));
+      pm.test("Sends back user_id too, like the class video's signup", () => pm.expect(res.user_id).to.eql(res.data.id));
       pm.test("User has the posted fields and a new id", () => {
           pm.expect(res.data.fname).to.eql("Grace");
           pm.expect(res.data.lname).to.eql("Hopper");

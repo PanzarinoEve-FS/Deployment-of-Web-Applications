@@ -1,5 +1,6 @@
 // The search page's request: whatever method and path the user picked, sent the way Postman would.
 import type { AxiosResponse } from 'axios'
+import authHeader from '../services/auth-header'
 import type { Method } from '../types/api'
 import api from './client'
 
@@ -34,6 +35,8 @@ function bodySize(response: AxiosResponse<unknown>): number {
 // - Every status comes back as a response: a 404 is an answer from the server, not a crash.
 // - The body is sent exactly as it was typed, so a body that isn't JSON gets the server's 400.
 // - signal lets a newer request cancel this one.
+// - It sends the login token when someone is logged in (authHeader()), like Postman's
+//   Authorization tab, so the routes that need a login work from here too.
 export async function sendRequest({ method, path, body, signal }: SendOptions): Promise<ServerResponse> {
   const hasBody = method === 'POST' || method === 'PUT'
   const started = performance.now()
@@ -42,7 +45,7 @@ export async function sendRequest({ method, path, body, signal }: SendOptions): 
     method,
     url: `/${path}`,
     data: hasBody ? body : undefined,
-    headers: hasBody ? { 'Content-Type': 'application/json' } : undefined,
+    headers: { ...authHeader(), ...(hasBody ? { 'Content-Type': 'application/json' } : {}) },
     transformRequest: [(data: unknown) => data],
     validateStatus: () => true,
     signal,

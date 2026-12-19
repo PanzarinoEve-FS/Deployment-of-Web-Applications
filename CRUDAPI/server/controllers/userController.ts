@@ -3,6 +3,7 @@
 // server/routes/users.ts connects each function to a URL.
 import type { Request, Response } from 'express';
 import * as users from '../services/userService';
+import * as sessions from '../services/sessionService';
 import messages from '../messages/messages';
 import { checkUserFields } from '../utils/userRules';
 import type { UserFields } from '../utils/userRules';
@@ -116,6 +117,11 @@ export const deleteUser = async (req: Request<IdParams>, res: Response) => {
     try {
         const user = await users.deleteUser(id);
         if (!user) return notFound(req, res, messages.USER_NOT_FOUND(id));
+
+        // Its logins already stopped working, since the account is gone. Their sessions
+        // are deleted from the server too. If that fails, the clean-up deletes them
+        // once they run out (server/services/sessionService.ts).
+        await sessions.endUserSessions(user.id).catch((error) => console.error(error));
 
         res.status(200).json({
             message: messages.USER_DELETED,

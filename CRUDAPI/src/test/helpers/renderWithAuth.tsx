@@ -15,6 +15,7 @@ export function renderWithAuth(pages: Pages, { path = '/', auth = {} }: { path?:
     login: vi.fn(),
     register: vi.fn(),
     logout: vi.fn(),
+    signOut: vi.fn(),
     updateProfile: vi.fn(),
     deleteAccount: vi.fn(),
     accountDeleted: vi.fn(),
