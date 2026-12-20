@@ -3,7 +3,7 @@
 import { fireEvent, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import * as explorer from '../api/explorer'
-import { clearSession, saveSession } from '../api/session'
+import { clearSession, saveSession, tokenRefused } from '../api/session'
 import authHeader from '../services/auth-header'
 import AuthService from '../services/auth.service'
 import UsersService from '../services/users.service'
@@ -48,15 +48,28 @@ beforeEach(() => {
 })
 
 describe('App', () => {
-  test('a guest can use Search without logging in', async () => {
-    renderApp('/search')
+  test.each(['/search', '/pallettes', '/colors'])('a guest is sent to Login from %s, and nothing is requested', (path) => {
+    renderApp(path)
 
-    expect(screen.getByRole('heading', { name: 'Search' })).toBeTruthy()
-    expect(await screen.findByRole('heading', { name: 'Ocean' })).toBeTruthy()
-    expect(sendRequest).toHaveBeenCalledWith(expect.objectContaining({ method: 'GET', path: 'pallettes?page=1&limit=6' }))
+    expect(screen.getByRole('heading', { name: 'Log in' })).toBeTruthy()
+    expect(sendRequest).not.toHaveBeenCalled()
     const nav = screen.getByRole('navigation', { name: 'Main' })
     expect([...nav.querySelectorAll('a')].map((link) => link.textContent)).toEqual(['Search', 'Pallettes', 'Colors', 'Login', 'Register'])
     expect(loginStatus()).toBe('Logged out')
+  })
+
+  test('a guest who logs in from Pallettes comes back to Pallettes, and it loads their pallettes', async () => {
+    login.mockResolvedValue(loggedIn())
+    renderApp('/pallettes')
+
+    fireEvent.change(screen.getByLabelText('Username or email'), { target: { value: 'ada' } })
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'password123' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Log in' }))
+
+    expect(await screen.findByRole('heading', { name: 'Search Pallettes' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Ocean' })).toBeTruthy()
+    expect(sendRequest).toHaveBeenCalledWith(expect.objectContaining({ method: 'GET', path: expect.stringMatching(/^pallettes/) }))
+    expect(loginStatus()).toBe('Logged in as @ada')
   })
 
   test('a guest is sent to Login from Profile, and comes back to Profile after logging in', async () => {
@@ -73,7 +86,7 @@ describe('App', () => {
     expect(loginStatus()).toBe('Logged in as @ada')
   })
 
-  test("logging out on Search keeps you there as a guest, without your searches", async () => {
+  test("logging out on Search goes to Login, and your searches aren't left on screen", async () => {
     const token = tokenFor(3600)
     saveSession({ token, user: ada })
     getMe.mockResolvedValue(ada)
@@ -88,10 +101,10 @@ describe('App', () => {
     expect(await screen.findByTitle('GET /colors?sort=name')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Log out' }))
 
-    expect(await screen.findByRole('link', { name: 'Login' })).toBeTruthy()
-    expect(screen.getByRole('heading', { name: 'Search' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Log in' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Login' })).toBeTruthy()
     expect(screen.queryByTitle('GET /colors?sort=name')).toBeNull()
-    expect(localStorage.getItem(searchKey())).not.toContain('colors?sort=name')
+    expect(localStorage.getItem(searchKey())).toBeNull()
     expect(localStorage.getItem(searchKey(3))).toContain('colors?sort=name')
     // The API was told too (AuthService.logout, POST /auth/logout), while the token was still saved.
     expect(logout).toHaveBeenCalledTimes(1)
@@ -165,10 +178,11 @@ describe('App', () => {
     getMe.mockRejectedValue({ isAxiosError: true, message: 'Network Error', request: {} })
     renderApp('/search')
 
-    expect(await screen.findByRole('link', { name: 'Login' })).toBeTruthy()
-    expect(screen.getByRole('heading', { name: 'Search' })).toBeTruthy()
+    // Search needs a login, so it's the Login page for now.
+    expect(await screen.findByRole('heading', { name: 'Log in' })).toBeTruthy()
     expect(loginStatus()).toBe('Logged out')
-    // Requests go out as a guest, and the next page load tries the token again.
+    expect(sendRequest).not.toHaveBeenCalled()
+    // No token is sent for now, and the next page load tries the token again.
     expect(authHeader()).toEqual({})
     expect(JSON.parse(localStorage.getItem('color-pallettes-session') ?? 'null')).toEqual({ token })
   })
@@ -180,6 +194,31 @@ describe('App', () => {
 
     expect(await screen.findByText('Your login has expired. Log in again.')).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Log in' })).toBeTruthy()
+  })
+
+  test('a 401 on Pallettes (like after the server forgot its logins) goes to Login with a message, and comes back after logging in', async () => {
+    const token = tokenFor(3600)
+    saveSession({ token, user: ada })
+    getMe.mockResolvedValue(ada)
+    // What sendRequest (api/explorer.ts) does when the API turns the token down.
+    sendRequest.mockImplementationOnce(async () => {
+      tokenRefused(token)
+      return { status: 401, statusText: 'Unauthorized', timeMs: 5, sizeBytes: 60, data: { message: 'Your login has expired or is not valid. Log in again' } }
+    })
+    login.mockResolvedValue(loggedIn())
+    renderApp('/pallettes')
+
+    expect(await screen.findByText('Your login has expired. Log in again.')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Log in' })).toBeTruthy()
+    expect(loginStatus()).toBe('Logged out')
+    expect(authHeader()).toEqual({})
+
+    fireEvent.change(screen.getByLabelText('Username or email'), { target: { value: 'ada' } })
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'password123' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Log in' }))
+
+    expect(await screen.findByRole('heading', { name: 'Search Pallettes' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Ocean' })).toBeTruthy()
   })
 
   test('a saved login that had already run out goes to Login with the expiry message', () => {

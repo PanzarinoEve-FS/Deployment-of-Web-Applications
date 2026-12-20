@@ -518,8 +518,17 @@ describe("POST /api/auth/logout", () => {
 
 describe("GET /api/users", () => {
 
+    test("401 without a login token, for the list and for one user", async () => {
+        for (const url of ["/api/users", "/api/users/2"]) {
+            const res = await request(app).get(url)
+            expect(res.status).toBe(401)
+            expect(res.body.message).toBe('Log in first, then send the token as "Authorization: Bearer <token>"')
+            expect(res.body).not.toHaveProperty("data")
+        }
+    })
+
     test("200 with every user, without passwords", async () => {
-        const res = await request(app).get("/api/users")
+        const res = await request(app).get("/api/users").set("Authorization", `Bearer ${await tokenFor("steve")}`)
 
         expect(res.status).toBe(200)
         expect(res.body.count).toBe(2)
@@ -527,16 +536,18 @@ describe("GET /api/users", () => {
     })
 
     test("GET /api/users/:id: 200 with one user, 404 for an unknown ID, 400 for an ID that isn't a number", async () => {
-        const found = await request(app).get("/api/users/2")
+        const auth = { Authorization: `Bearer ${await tokenFor("steve")}` }
+
+        const found = await request(app).get("/api/users/2").set(auth)
         expect(found.status).toBe(200)
         expect(found.body.data.username).toBe("bob")
         expect(found.body.data).not.toHaveProperty("password")
 
-        const missing = await request(app).get("/api/users/99")
+        const missing = await request(app).get("/api/users/99").set(auth)
         expect(missing.status).toBe(404)
         expect(missing.body.message).toBe("User 99 not found")
 
-        const invalid = await request(app).get("/api/users/abc")
+        const invalid = await request(app).get("/api/users/abc").set(auth)
         expect(invalid.status).toBe(400)
         expect(invalid.body.message).toBe("abc is not a valid ID")
     })
@@ -621,7 +632,7 @@ describe("DELETE /api/users/:id", () => {
         const me = await request(app).get("/api/auth/me").set(auth)
         expect(me.status).toBe(401)
 
-        const gone = await request(app).get("/api/users/2")
+        const gone = await request(app).get("/api/users/2").set("Authorization", `Bearer ${await tokenFor("steve")}`)
         expect(gone.status).toBe(404)
     })
 

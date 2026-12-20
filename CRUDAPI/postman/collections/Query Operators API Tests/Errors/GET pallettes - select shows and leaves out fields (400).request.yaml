@@ -1,6 +1,8 @@
 $kind: http-request
 url: "{{baseUrl}}/pallettes?select=name,-hexcodes"
 method: GET
+headers:
+  Authorization: Bearer {{token}}
 scripts:
   - type: afterResponse
     code: |-

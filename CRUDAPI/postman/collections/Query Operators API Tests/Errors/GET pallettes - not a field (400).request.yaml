@@ -1,6 +1,8 @@
 $kind: http-request
 url: "{{baseUrl}}/pallettes?color=red"
 method: GET
+headers:
+  Authorization: Bearer {{token}}
 scripts:
   - type: afterResponse
     code: |-
@@ -11,7 +13,7 @@ scripts:
       });
 
       pm.test("Message says what's wrong", () => {
-          pm.expect(res.message).to.eql('"color" is not a field. Use one of: name, Description, colorTypes, hexcodes, NumberofColors, _id, created_at, updated_at');
+          pm.expect(res.message).to.eql('"color" is not a field. Use one of: name, Description, colorTypes, hexcodes, NumberofColors, user, _id, created_at, updated_at');
       });
     language: text/javascript
 order: 4000

@@ -38,7 +38,8 @@ scripts:
       });
       pm.test("The password is never sent back", () => pm.expect(res.data).to.not.have.property("password"));
 
-      // Save the token and ID, so the DELETE below can remove this account with its own token.
+      // Save the token and ID. The token checks that the deleted user is gone (a 404),
+      // and the last DELETE removes this account with its own token.
       if (res.token) {
           pm.collectionVariables.set("signupToken", res.token);
           pm.collectionVariables.set("signupUserId", res.data.id);

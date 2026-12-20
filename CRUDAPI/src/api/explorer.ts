@@ -2,7 +2,12 @@
 import type { AxiosResponse } from 'axios'
 import authHeader from '../services/auth-header'
 import type { Method } from '../types/api'
+import { routeOf } from '../utils/paths'
 import api from './client'
+import { getSession, tokenRefused } from './session'
+
+// The routes that log in. Their 401 means a wrong username or password, not a bad token.
+const LOGIN_ROUTES = ['auth/login', 'auth/signin']
 
 // What sendRequest sends.
 export interface SendOptions {
@@ -37,8 +42,13 @@ function bodySize(response: AxiosResponse<unknown>): number {
 // - signal lets a newer request cancel this one.
 // - It sends the login token when someone is logged in (authHeader()), like Postman's
 //   Authorization tab, so the routes that need a login work from here too.
+// - A 401 for that token means the login is over (it ran out, or the server forgot it), so
+//   AuthProvider logs out and the page goes to Login. A 401 from logging in doesn't count:
+//   that's a wrong password, not a bad token.
 export async function sendRequest({ method, path, body, signal }: SendOptions): Promise<ServerResponse> {
   const hasBody = method === 'POST' || method === 'PUT'
+  // The login this request is sent with, if someone's logged in.
+  const session = getSession()
   const started = performance.now()
 
   const response = await api.request<unknown>({
@@ -50,6 +60,10 @@ export async function sendRequest({ method, path, body, signal }: SendOptions): 
     validateStatus: () => true,
     signal,
   })
+
+  if (response.status === 401 && session && !LOGIN_ROUTES.includes(routeOf(path).toLowerCase())) {
+    tokenRefused(session.token)
+  }
 
   return {
     status: response.status,

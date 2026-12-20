@@ -1,0 +1,3 @@
+$kind: collection
+description: "Deletes the test account from the Log in folder. Deleting an account deletes its pallettes and colors too, and its token stops working."
+order: 9000

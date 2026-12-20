@@ -4,9 +4,14 @@ description: |-
 
   Every operation in a query string (filter, sort, skip, limit and select) runs in the order it's written, so "sort then limit" and "limit then sort" give different results. Each response lists the steps it ran in "query", with "count" (what came back) and "total" (everything the filters match).
 
+  The pallette and color routes need a login (4.9), and each account only sees and changes its own pallettes and colors. The Log in folder signs up a new test account and saves its token in {{token}}, every request sends it as "Authorization: Bearer {{token}}", and the Log out folder deletes the account at the end (with any pallettes and colors it still has).
+
   Start the server with `npm run dev`, then run the collection from top to bottom. The Setup folder makes 3 pallettes and 5 colors with a new name each run. The query requests only look at those (with _id[in] or pallette[in]), so other data in the database doesn't change the results, and the Teardown folder deletes them at the end.
 variables:
   baseUrl: http://localhost:3000/api
+  token: ""
+  userId: ""
+  username: ""
   run: ""
   monochromeId: ""
   sunsetId: ""

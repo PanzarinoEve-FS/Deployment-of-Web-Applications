@@ -1,6 +1,8 @@
 $kind: http-request
 url: "{{baseUrl}}/pallettes/{{palletteId}}"
 method: DELETE
+headers:
+  Authorization: Bearer {{token}}
 scripts:
   - type: afterResponse
     code: |-

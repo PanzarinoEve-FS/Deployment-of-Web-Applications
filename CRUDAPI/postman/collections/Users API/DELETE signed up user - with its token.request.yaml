@@ -16,4 +16,4 @@ scripts:
           pm.expect(res.data).to.not.have.property("password");
       });
     language: text/javascript
-order: 2800
+order: 8700

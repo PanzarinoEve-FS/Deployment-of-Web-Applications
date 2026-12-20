@@ -107,7 +107,7 @@ export function checkUser(form: UserForm, { passwordRequired = true } = {}): Fie
 
   if (passwordRequired || form.password !== '') {
     if (!form.password.trim()) errors.password = 'Password is required';
-    else if (form.password.length < 8) errors.password = 'Password must be at least 8 characters';
+    else if (form.password.length < 6) errors.password = 'Password must be at least 6 characters';
     else if (form.password.length > 128) errors.password = 'Password must be 128 characters or fewer';
     if (form.password !== form.confirmPassword) errors.confirmPassword = "The passwords don't match";
   }

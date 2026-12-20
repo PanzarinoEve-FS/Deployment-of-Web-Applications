@@ -8,12 +8,14 @@
 // - When the app opens, the current user is the saved login (AuthService.getCurrentUser()).
 //   Before a page shows, GET /auth/me checks its token still works and says who it's for.
 // - When the token runs out, you're logged out right then, not on your next click.
+// - When the API turns the token down on any page (a 401, like after the server forgot its
+//   logins), you're logged out too, and Login says the login expired.
 // - The Log out button also tells the API (POST /auth/logout), so the token stops working.
 // Auth Reducer manages state
 import { startTransition, use, useCallback, useEffect, useMemo, useReducer, type ReactNode } from 'react'
 import { browser } from 'react-dom'
 import { isCancelled, isUnauthorized } from '../api/errors'
-import { clearSession, getSession, isUser, restoreSession, saveSession, tokenExpiresAt } from '../api/session'
+import { clearSession, getSession, isUser, restoreSession, saveSession, setTokenRefusedHandler, tokenExpiresAt } from '../api/session'
 import { authReducer, initialAuthState } from '../reducers/authReducer'
 import AuthService from '../services/auth.service'
 import UsersService from '../services/users.service'
@@ -103,6 +105,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // A 401 means the token stopped working (it ran out, or the account is gone), so log out.
   const logoutIfUnauthorized = useCallback((error: unknown) => {
     if (isUnauthorized(error)) logout(EXPIRED)
+  }, [logout])
+
+  // The same for the pages' requests (api/explorer.ts), like a search on Pallettes after
+  // the server forgot its logins. RequireAuth then sends the page to Login.
+  useEffect(() => {
+    setTokenRefusedHandler(() => logout(EXPIRED))
+    return () => setTokenRefusedHandler(null)
   }, [logout])
 
   // After signing up or logging in, AuthService has saved the login, so show

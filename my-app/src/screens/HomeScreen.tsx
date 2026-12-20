@@ -32,8 +32,11 @@ export default function HomeScreen() {
           type a request in the query bar, like colors?sort=-name, and press Enter or the magnifying glass.
         </Text>
         <Text style={styles.text}>
-          To add a pallette or a color, open its list and press + New. Each card has Edit and Delete. Log in at the
-          top right to see your profile.
+          Log in at the top right first: your pallettes and colors are your own, so only you can see and change them,
+          and Colors, Color Pallettes and Users need a login. Geo Data works without one.
+        </Text>
+        <Text style={styles.text}>
+          To add a pallette or a color, open its list and press + New. Each card has Edit and Delete.
         </Text>
       </View>
     </ScrollView>

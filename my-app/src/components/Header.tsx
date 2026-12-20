@@ -63,7 +63,7 @@ function AccountLink({ current }: { current?: ScreenName }) {
   const { status } = useAuth();
   const screen = status === 'authenticated' ? 'Profile' : 'Login';
   // navigate opens it on top. If it's already the open screen, merge keeps that screen's params,
-  // so Log in still goes to Profile afterwards when Profile sent you there.
+  // so Log in still opens the screen that sent you there afterwards.
   const link = useLinkProps<RootStackParamList>({
     screen,
     action: CommonActions.navigate(screen, undefined, { merge: true }),

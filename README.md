@@ -46,6 +46,7 @@ A bare-bones static site built with [Next.js](https://nextjs.org) and served und
 | **4.2: Protecting Routes - API**                                    | https://github.com/PanzarinoEve-FS/Deployment-of-Web-Applications/blob/main/CRUDAPI/server/middleware/requireAuth.ts              |
 | **4.3: Signing Users In - API**                                     | https://github.com/PanzarinoEve-FS/Deployment-of-Web-Applications/blob/main/CRUDAPI/server/services/passport.ts                   |
 | **4.4: Front-End Authentication - React Web**                       | https://github.com/PanzarinoEve-FS/Deployment-of-Web-Applications/blob/main/CRUDAPI/src/services/auth.service.ts (see [Front-end authentication](#front-end-authentication-44)) |
+| **4.9: Users, Relationships, And Authentication**                   | https://github.com/PanzarinoEve-FS/Deployment-of-Web-Applications/tree/production (see [Users, relationships and authentication](#users-relationships-and-authentication-49) and [Run it locally](#run-it-locally-1)). Live: https://panzarinoeve-fs.github.io/Deployment-of-Web-Applications/my-app/ and https://deployment-of-web-applications-5bcb18db45cd.herokuapp.com/ |
 | **Updating Your Static Website: Password Hashing**                  | https://panzarinoeve-fs.github.io/Deployment-of-Web-Applications/posts/password-hashing-why-my-api-never-saves-your-password/     |
 
 ## What's where
@@ -88,20 +89,20 @@ Color Pallettes is the colors and pallettes app from my Server-Side Languages cl
 
 | Page         | What it does                                                          |
 | ------------ | --------------------------------------------------------------------- |
-| `/search`    | Send a GET, POST, PUT or DELETE to the API, like in Postman           |
-| `/pallettes` | Search, create, edit and delete pallettes                             |
-| `/colors`    | Search, create, edit and delete colors                                |
+| `/search`    | Send a GET, POST, PUT or DELETE to the API, like in Postman (needs a login) |
+| `/pallettes` | Search, create, edit and delete your pallettes (needs a login)       |
+| `/colors`    | Search, create, edit and delete your colors (needs a login)          |
 | `/login`, `/register`, `/profile` | Make an account, log in, and edit or delete your account |
 
 | API route                                             | What it does                             |
 | ----------------------------------------------------- | ---------------------------------------- |
-| `GET /api/pallettes`                                  | Every pallette. Query strings filter, sort, select and page, like `?sort=-name&limit=5` |
-| `GET /api/pallettes/:id`                              | One pallette, with its colors            |
-| `POST /api/pallettes`                                 | Create a pallette                        |
-| `PUT /api/pallettes/:id`                              | Change a pallette                        |
-| `DELETE /api/pallettes/:id`                           | Delete a pallette and its colors         |
+| `GET /api/pallettes`                                  | Your pallettes. Query strings filter, sort, select and page, like `?sort=-name&limit=5` |
+| `GET /api/pallettes/:id`                              | One of your pallettes, with its colors   |
+| `POST /api/pallettes`                                 | Create a pallette, which belongs to you  |
+| `PUT /api/pallettes/:id`                              | Change one of your pallettes             |
+| `DELETE /api/pallettes/:id`                           | Delete one of your pallettes and its colors |
 
-`/api/colors` and `/api/users` have the same five. Changing or deleting a user needs that user's login.
+`/api/colors` has the same five. Every pallette and color route needs a login, and each user only gets their own (see [Users, relationships and authentication](#users-relationships-and-authentication-49)). `/api/users` has the same five too: anyone can sign up with `POST`, reading the users needs a login, and changing or deleting a user needs that user's login.
 
 ### Accounts and logins (4.1 to 4.3)
 
@@ -118,7 +119,7 @@ Color Pallettes is the colors and pallettes app from my Server-Side Languages cl
 - **Passwords are never saved as plain text.** Right before a user is saved, the model's `pre('save')` hook salts and hashes a new or changed password with [bcrypt](https://www.npmjs.com/package/bcrypt) (`server/utils/password.ts`). Logging in checks a password with `bcrypt.compare()`.
 - **The password never leaves the server.** It has `select: false`, so queries leave it out, and a user turned into JSON drops it too.
 - **[Passport](https://www.passportjs.org) checks every login** (`server/services/passport.ts`), with two strategies:
-  - **JWT (4.2)** reads the token from the `Authorization` header, as `Bearer <token>` or just the token (the way the class video's code reads it), checks its signature and that its session is still on the server, and finds its user. `requireAuth` (`server/middleware/requireAuth.ts`) runs it before `GET /api/auth/me`, `POST /api/auth/logout`, `PUT /api/users/:id` and `DELETE /api/users/:id`. A missing or bad token gets a 401, and `ownAccountOnly` sends a 403 when the token is for someone else's account.
+  - **JWT (4.2)** reads the token from the `Authorization` header, as `Bearer <token>` or just the token (the way the class video's code reads it), checks its signature and that its session is still on the server, and finds its user. `requireAuth` (`server/middleware/requireAuth.ts`) runs it before `GET /api/auth/me`, `POST /api/auth/logout`, every pallette and color route, and every users route except signing up. A missing or bad token gets a 401, and `ownAccountOnly` sends a 403 when the token is for someone else's account.
   - **Local (4.3)** finds the user by username or email and checks the password with bcrypt. `requireSignin` runs it before `signin`, which sends back the token and `user_id`, like the class video's `signin`. A missing username or password gets a 400, and a wrong one gets a 401. It only reads the body, so a password never ends up in a web address. A username that doesn't exist still gets a bcrypt check, against a hash of a password nobody knows, so it takes as long as a wrong password, and the time doesn't give away which usernames exist.
 - **Logging out (4.3).** A JWT keeps working until it runs out, so logging out has to tell the server. `POST /api/auth/logout` deletes that login's session file (see [Sessions on the server](#sessions-on-the-server-no-cookies)), and its token stops working right away.
   - Only that one login is logged out. Another login, like on a phone, keeps working.
@@ -167,6 +168,39 @@ The pages log in the way the class video's React app does, with three services i
 - **Logged in or logged out.** The navbar shows Login and Register, or Profile, your username and Log out. A hidden status also reads out "Logged in as @username" or "Logged out" to screen readers when it changes.
 - Next.js has its own router, so there's no `<BrowserRouter>`. `src/app/layout.tsx` and `src/components/Providers.tsx` do the job of the video's `index.js` and `App.js`.
 
+### Users, relationships and authentication (4.9)
+
+Every pallette and color belongs to the user who made it. The API only lets you see and change your own, and both front ends (the pages here and the React Native app) need a login to show them.
+
+**The User model and its relationships** (`server/models/`):
+
+- A user has many pallettes and many colors. `Pallette.ts` and `Color.ts` each have a `user` field, the owner's `id` (the same number `GET /api/users` shows), and it's required.
+- `User.ts` has two virtuals, `pallettes` and `colors`, so `User.findOne({ id }).populate('pallettes')` finds a user's pallettes. A pallette's `color` virtual finds its colors, and a color's `pallette` is the `_id` of its pallette.
+- A color's pallette has to be one of the same user's pallettes. Someone else's pallette gets the same 400 as one that doesn't exist (`pallette <id> does not exist`).
+- Pallette names are unique for each user, with an index on `{ name, user }`. Using one of your own names again is a 409, but two users can each have a "Sunset".
+
+**Protected routes in the API:**
+
+| Routes | Without a token | With a token |
+| ------ | --------------- | ------------ |
+| All 5 `/api/pallettes` and `/api/colors` routes | 401 | Only your own. Someone else's ID is a 404, the same as an ID nobody has |
+| `GET /api/users` and `GET /api/users/:id` | 401 | Every user, without passwords |
+| `PUT` and `DELETE /api/users/:id` | 401 | Only your own account (403 for anyone else's) |
+| `POST /api/users`, `POST /api/auth/signup`, `POST /api/auth/login` | Open, to sign up and log in | |
+| `/api/geo-data` and `/api/books` | Open: shared data that isn't anyone's own | |
+
+- `router.use(requireAuth)` puts the login check in front of every route in `server/routes/pallettes.ts` and `colors.ts`, before the ID check, so a guest gets a 401 even for a bad ID.
+- The owner always comes from the token (`currentUserId(req)` in `requireAuth.ts`), never from the body, so a `"user"` in a POST or PUT is ignored and nobody can hand a pallette to someone else.
+- Every query only looks at your own documents: the controllers find by `{ _id, user }`, and `GET` all puts a `user` filter before the query string's steps (`server/services/palletteService.ts`), so even `?user=2` can't find someone else's.
+- Deleting your account deletes your pallettes and colors too (`server/services/userService.ts`).
+
+**The front ends:**
+
+- **The pages** (`CRUDAPI/src/app/`): Search, Pallettes, Colors and Profile are wrapped in `RequireAuth` (`src/components/RouteGuards.tsx`). A guest goes to `/login`, and comes back to the same page after logging in. Login and Register are the only pages for guests.
+- **The React Native app** (on the `production` branch) does the same for its lists, forms and Profile. See [Logging in](#logging-in-assignments-39-and-49).
+
+**Tests:** `server/tests/ownership.test.ts` checks all of the above, from the 401s to the cascade when an account is deleted. The Postman collections for pallettes and colors start with a Log in folder that signs up a test account and saves its token, send it with every request, and end with a Log out folder that deletes the account. `server/routes/localroutes.rest` logs in as `eve` before its pallette and color requests.
+
 ### Run it locally
 
 Requires Node.js 24 and MongoDB running on your computer. From the repo root:
@@ -179,25 +213,28 @@ npm run seed
 npm run dev
 ```
 
-Then open http://localhost:3000. The seed adds 7 pallettes, 105 colors and the demo account, `eve` / `password123`.
+Then open http://localhost:3000. The seed adds the demo accounts `eve` and `bob` (both with the password `password123`), and 7 pallettes and 105 colors that belong to `eve`, so log in as `eve` to see them.
+
+Already seeded your database before 4.9? Run `npm run seed` once after pulling. It gives the pallettes and colors that have no owner to `eve`, and drops the old index that kept two users from using the same pallette name.
 
 `npm test` runs the automated tests, which are also from that class. They use their own MongoDB databases and session folders, and delete them afterwards.
 
 ## The React Native app
 
-`my-app/` is a phone app for the same CRUD API as the MERN app, made with React Native and [Expo](https://expo.dev) (Expo SDK 58, React Native 0.88, React 19 and TypeScript). It shows the colors, color pallettes, users and geo data from the API on Heroku, and it can add, change and delete pallettes and colors, like the MERN app. The same code runs on iPhone and Android in the Expo Go app, and on the web at `/my-app/` on GitHub Pages.
+`my-app/` is a phone app for the same CRUD API as the MERN app, made with React Native and [Expo](https://expo.dev) (Expo SDK 58, React Native 0.88, React 19 and TypeScript). It shows the colors, color pallettes, users and geo data from the API on Heroku, and it can add, change and delete pallettes and colors, like the MERN app. Since 4.9, every account has its own pallettes and colors, and the app needs a login to show them. The same code runs on iPhone and Android in the Expo Go app, and on the web at `/my-app/` on GitHub Pages.
 
 - **Home and four lists:** Colors, Color Pallettes, Users and Geo Data. Each list is a grid of cards, 12 to a page, with page links under it.
 - **Add, change and delete (3.9):** Color Pallettes and Colors each have a **+ New** button that opens a form, which sends a POST. Each card has **Edit**, which opens the same form filled in and sends a PUT, and **Delete**, which asks first and sends a DELETE. A pallette's **Colors** button shows the colors in it. After a save, the list shows the API's answer, like "POST /pallettes: 201 Created. Pallette created", and loads again.
 - **Searches like the MERN app's (3.9):** quick searches like "Z to A" and "Most see-through first", and on Colors, "Show the colors in" with a chip for each pallette.
 - **Accounts (3.9):** Log in, Create an account, and Profile, where you can change your account, delete it or log out. The app stays logged in after it's closed, until the token runs out.
+- **Your own data (4.9):** Colors, Color Pallettes, Users, the forms and Profile need a login. A guest who opens one goes to Log in, and it opens once the login works. The lists only show your own pallettes and colors, and Profile counts them. Home and Geo Data work without a login.
 - **A query bar like Postman's** at the top of Home and every list. Pick GET, POST, PUT or DELETE, type a path like `colors?sort=-name&page=2`, and press Search or Send. A GET opens the results on a new screen. A POST, PUT or DELETE shows the API's answer under the bar: the status, the time, the message and any field errors.
 - **Geo Data** shows Orlando's live weather while nothing is saved, with a button that saves it to the database.
 - **A status bar at the bottom** shows the platform (iOS, Android or Web) and whether the app is online. When it's offline, the bar turns red, and the buttons that need the internet turn off.
 
 ### Run it locally
 
-Requires Node.js 22.13 or newer (the deploy uses 24). Install the [Expo Go](https://expo.dev/go) app on your phone. Assignment 3.9 is on the `production` branch:
+Requires Node.js 22.13 or newer (the deploy uses 24). Install the [Expo Go](https://expo.dev/go) app on your phone. Assignments 3.9 and 4.9 are on the `production` branch:
 
 ```bash
 git clone https://github.com/PanzarinoEve-FS/Deployment-of-Web-Applications.git
@@ -208,7 +245,7 @@ npm install
 npx expo start
 ```
 
-Scan the QR code with your phone's camera (iPhone) or with Expo Go (Android). The phone and the computer need to be on the same Wi-Fi. The app uses the API on Heroku, so nothing else needs to run. To log in, use the demo account, `eve` / `password123`, or make your own.
+Scan the QR code with your phone's camera (iPhone) or with Expo Go (Android). The phone and the computer need to be on the same Wi-Fi. The app uses the API on Heroku, so nothing else needs to run. Log in with the demo account, `eve` / `password123`, to see the pallettes and colors from the seed, or make your own account, which starts with none.
 
 Press `w` to open the web version at http://localhost:8081. Keep the web version on port 8081: the API only lets browsers on `localhost:8081`, `localhost:5173` and GitHub Pages read its answers (CORS). That list is the `CLIENT_URL` config var on Heroku. Phones aren't affected, because CORS only applies to browsers.
 
@@ -234,7 +271,7 @@ Press `w` to open the web version at http://localhost:8081. Keep the web version
 | `src/components/`        | The header and its links, headings, the query bar, method menu, JSON box, card grid, the lists' New buttons and quick searches (`ListTools.tsx`), page links, messages (`Notice.tsx`), live weather, skip link, route announcer, and loading and error messages |
 | `src/components/forms/`  | The form parts: text fields, chips, the hex code list, the opacity picker, buttons and the page around a form |
 | `src/components/cards/`  | A card for each list, and the parts they share: the frame, buttons, color swatches and label/value rows |
-| `src/auth/`              | Who's logged in (`AuthProvider.tsx`), and where the login is saved: secure storage on phones (`sessionStore.ts`) and localStorage on the web (`sessionStore.web.ts`) |
+| `src/auth/`              | Who's logged in (`AuthProvider.tsx`), the guard around the screens that need a login (`RequireLogin.tsx`), and where the login is saved: secure storage on phones (`sessionStore.ts`) and localStorage on the web (`sessionStore.web.ts`) |
 | `src/hooks/`             | `useApi` and `useApiList` load data from the API. `useChanges` reloads the lists after a save and holds their messages. `useDelete` is the cards' Delete button. `usePalletteNames` lists the pallettes to pick from. `useOffline` tells each button when the app is offline |
 | `src/constants/`         | The API address, the methods and their colors, the fonts, the color types, example bodies, page margins and the icons |
 | `src/utils/`             | Helpers for requests, form checks (`validation.ts`), the Delete question (`confirm.ts` and `confirm.web.ts`), closing the keyboard (`keyboard.ts`), paths and query strings, page numbers, formatting and accessibility |
@@ -256,22 +293,25 @@ I used React Navigation's native stack navigator. Each new screen opens on top o
 ```tsx
 <Stack.Navigator initialRouteName="Home" screenOptions={{ headerShown: false }}>
   <Stack.Screen name="Home" component={HomeScreen} />
-  <Stack.Screen name="Colors" component={ColorsScreen} />
-  <Stack.Screen name="Pallettes" component={PallettesScreen} />
-  <Stack.Screen name="Users" component={UsersScreen} />
   <Stack.Screen name="GeoData" component={GeoDataScreen} />
-  <Stack.Screen name="PalletteForm" component={PalletteFormScreen} />
-  <Stack.Screen name="ColorForm" component={ColorFormScreen} />
   <Stack.Screen name="Login" component={LoginScreen} />
   <Stack.Screen name="Register" component={RegisterScreen} />
-  <Stack.Screen name="Profile" component={ProfileScreen} />
+  {/* The screens that need a login (4.9). */}
+  <Stack.Group screenLayout={requireLogin}>
+    <Stack.Screen name="Colors" component={ColorsScreen} />
+    <Stack.Screen name="Pallettes" component={PallettesScreen} />
+    <Stack.Screen name="Users" component={UsersScreen} />
+    <Stack.Screen name="PalletteForm" component={PalletteFormScreen} />
+    <Stack.Screen name="ColorForm" component={ColorFormScreen} />
+    <Stack.Screen name="Profile" component={ProfileScreen} />
+  </Stack.Group>
 </Stack.Navigator>
 ```
 
 - `headerShown: false` turns off the stack's own title bar, because the app has its own header.
 - A search opens its results as a new screen with `StackActions.push`, so Back goes to the screen before it. **+ New** and **Edit** open their form the same way, and the form goes back with `goBack()` after a save.
 - The page links and the quick searches change the open screen's `query` with `CommonActions.setParams`, instead of adding a screen.
-- Profile needs a login. Without one, `StackActions.replace` puts Log in in its place, and Log in puts Profile back after.
+- The screens in the `Stack.Group` need a login (4.9). Its `screenLayout` wraps each one in `RequireLogin` (`src/auth/RequireLogin.tsx`), which shows a spinner until the login is checked, so nothing loads as a guest. For a guest, `StackActions.replace` puts Log in in the screen's place, with `from`: the screen and its params, like `{ screen: 'Colors', params: { query: 'sort=-name' } }`. Log in puts that screen back once the login works, and says "Colors needs a login" until then.
 - The name in the header goes back down the stack to Home with `StackActions.popTo('Home')`.
 - `src/navigation/routes.ts` has the route names, their types, and a `PAGES` table with each list's title, web path and API route.
 - The header and the status bar are outside the stack, so they can't ask the navigator which screen is open. A `navigationRef` on the `NavigationContainer` lets `App.tsx` read the route after every move, and the header marks its link.
@@ -311,15 +351,17 @@ This follows the MERN app's pallette and color pages, with the same fields, rule
 - **Delete:** the card asks first. A phone has no `window.confirm`, so `confirm.ts` uses the phone's own `Alert.alert` with a red Delete button, and `confirm.web.ts` uses the browser's `window.confirm`, like the MERN app. The bundler picks the `.web.ts` file for the web. Deleting a pallette deletes its colors too, and the message says how many. If it was the only card on a page, the page before it opens.
 - **The keyboard:** on a phone, the keyboard would cover the fields at the bottom of a form. A `KeyboardAvoidingView` around the whole app makes it shorter while the keyboard is up, so the form can scroll above it. While the keyboard is up, the chips and the header's links still work on the first tap (`keyboardShouldPersistTaps="handled"`), and the header's links close it. On Log in, the keyboard's Next key moves on to Password.
 
-#### Logging in (assignment 3.9)
+#### Logging in (assignments 3.9 and 4.9)
 
 This follows the MERN app's Login, Register and Profile pages.
 
-- `src/auth/AuthProvider.tsx` keeps track of who's logged in, in React context, so the header and every screen can use `useAuth()`. Log in sends `POST /auth/login` and gets back a token (a JWT). Create an account sends `POST /users`, then logs in as the new account, and Profile opens with a welcome. If the account is made but that login doesn't work (like a dropped connection), Log in opens and says the account was created, since sending the form again would only say the username is taken.
-- The token goes with every request as `Authorization: Bearer <token>` (`src/utils/request.ts`). Only the account routes need it, like the MERN app.
+- `src/auth/AuthProvider.tsx` keeps track of who's logged in, in React context, so the header and every screen can use `useAuth()`. Log in sends `POST /auth/signin` and gets back a token (a JWT). Create an account sends `POST /auth/signup`, which makes the account and sends its token back in one request, and Profile opens with a welcome.
+- The token goes with every request as `Authorization: Bearer <token>` (`src/utils/request.ts`). The pallettes, colors and users need it (4.9), and the API only sends your own pallettes and colors.
+- **Log out** has the API end that login (`POST /auth/logout`, which deletes its session on the server), and the app forgets it right away, so it works offline too.
+- **A 401 logs you out.** If the API turns the token down on any request, like after the server forgot its logins, the app logs out, and the screen goes to Log in with "Your login has expired. Log in again." Logging in opens that screen again.
 - The login is saved, so the app is still logged in after it's closed. A phone keeps it in secure storage with `expo-secure-store` (the iPhone's Keychain or Android's Keystore), where other apps can't read it. Secure storage doesn't exist in a browser, so the web version keeps it in `localStorage`, like the MERN app. The two files are `sessionStore.ts` and `sessionStore.web.ts`.
 - When the app opens, a saved login is checked with `GET /auth/me`. The app logs out by itself when the token runs out (2 hours), or if the API says it's no good anymore (401). Log in then says why.
-- Profile shows your account, and **Edit profile** sends `PUT /users/<id>` with only the fields that changed. **Delete account** asks first, then sends `DELETE /users/<id>` and logs out. A new, changed or deleted account loads the lists again, so Users shows it.
+- Profile shows your account and how many pallettes and colors you have, and **Edit profile** sends `PUT /users/<id>` with only the fields that changed. **Delete account** asks first, then sends `DELETE /users/<id>`, which deletes your pallettes and colors too, and logs out. A new, changed or deleted account loads the lists again, so Users shows it.
 
 #### Checking the platform (exercise 3.5)
 
@@ -462,7 +504,7 @@ Every push to `main` runs [`.github/workflows/deploy.yml`](.github/workflows/dep
 4. **Expo** builds the web version of `my-app/` into `my-app/dist/` with `npm run export:web`, which adds a copy of `index.html` for each list (`colors.html` and so on). `my-app/dist/` is copied to `jekyll/_site/my-app/`.
 5. `jekyll/_site/` is published to GitHub Pages.
 
-Heroku also deploys `CRUDAPI/` on every push to `main`. It runs the seed first, which adds the demo accounts if they're missing, and the pallettes if there aren't any. The database address and the login secret are Config Vars on Heroku, so they're never in the repo.
+Heroku also deploys `CRUDAPI/` on every push to `main`. It runs the seed first, which adds the demo accounts if they're missing, gives any pallettes and colors without an owner to `eve` (4.9), and adds the seed's pallettes if `eve` has none. The database address and the login secret are Config Vars on Heroku, so they're never in the repo.
 
 To redeploy the GitHub Pages sites without pushing, open the **Actions** tab, pick **Deploy to GitHub Pages**, and click **Run workflow**.
 

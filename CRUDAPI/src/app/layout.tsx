@@ -3,9 +3,9 @@
 // The pages:
 //   /login      Login             (guests only)
 //   /register   Register          (guests only)
-//   /search     Search            (guests too)
-//   /pallettes  Search Pallettes  (guests too)
-//   /colors     Search Colors     (guests too)
+//   /search     Search            (needs a login)
+//   /pallettes  Search Pallettes  (needs a login)
+//   /colors     Search Colors     (needs a login)
 //   /profile    Profile           (needs a login)
 // "/" goes to Search.
 import type { Metadata } from 'next'

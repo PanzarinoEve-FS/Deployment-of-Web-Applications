@@ -1,0 +1,3 @@
+$kind: collection
+description: "The pallette and color routes need a login, and each account only sees its own. This signs up a new test account and saves its token in {{token}}, which every request after it sends. Then it shows that a request without the token gets a 401."
+order: 500

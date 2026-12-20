@@ -198,7 +198,7 @@ describe("queryPipeline", () => {
             ["/colors?opacity[gte]=", "opacity[gte] needs a value"],
             ["/colors?opacity[like]=5", "like is not a query operator. Use one of: eq, ne, gt, gte, lt, lte, in, nin"],
             ["/colors?opacity[]=5", "opacity[] is not something a query string can use"],
-            ["/colors?shade=red", '"shade" is not a field. Use one of: name, colorType, hexcode, opacity, pallette, _id, created_at, updated_at'],
+            ["/colors?shade=red", '"shade" is not a field. Use one of: name, colorType, hexcode, opacity, pallette, user, _id, created_at, updated_at'],
             ["/colors?sort=name,name", "sort has name in it more than once"],
             ["/colors?select=name,-opacity", "select can list fields to show, or fields to leave out with a -, but not both"],
             ["/colors?select=name&sort=opacity", "sort uses opacity, but a select before it left opacity out"],

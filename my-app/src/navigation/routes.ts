@@ -25,7 +25,7 @@ export type RootStackParamList = {
   PalletteForm: FormParams;
   ColorForm: FormParams;
   /** from: the screen to open after logging in, when it sent you here. */
-  Login: { from?: 'Profile' } | undefined;
+  Login: { from?: LoginFrom } | undefined;
   Register: undefined;
   /** welcome: true right after a new account was made. */
   Profile: { welcome?: boolean } | undefined;
@@ -33,6 +33,21 @@ export type RootStackParamList = {
 
 /** The name of any screen. */
 export type ScreenName = keyof RootStackParamList;
+
+/**
+ * The screens that need a login (4.9). The pallettes and colors are each user's own,
+ * and the API answers 401 without a token, so these screens send a guest to Log in
+ * first (src/auth/RequireLogin.tsx). Home, Geo Data, Log in and Create an account don't.
+ */
+export type ProtectedScreenName = 'Colors' | 'Pallettes' | 'Users' | 'PalletteForm' | 'ColorForm' | 'Profile';
+
+/**
+ * A screen that needs a login, with its params, for Log in to open once it works,
+ * like { screen: 'Colors', params: { query: 'sort=-name' } }.
+ */
+export type LoginFrom = {
+  [Name in ProtectedScreenName]: { screen: Name; params?: RootStackParamList[Name] };
+}[ProtectedScreenName];
 /** The four lists. */
 export type ListScreenName = 'Colors' | 'Pallettes' | 'Users' | 'GeoData';
 

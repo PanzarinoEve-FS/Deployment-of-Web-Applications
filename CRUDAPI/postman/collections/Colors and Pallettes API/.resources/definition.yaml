@@ -2,9 +2,14 @@ $kind: collection
 description: |-
   CRUD requests for the pallettes and colors MongoDB collections. A color has a pallette: POST create color sends the _id of a pallette in the first collection, and every color payload shows that pallette with populate().
 
+  The pallette and color routes need a login (4.9), and each account only sees and changes its own pallettes and colors. The Log in folder signs up a new test account and saves its token in {{token}}, every request sends it as "Authorization: Bearer {{token}}", and the Log out folder deletes the account at the end (with any pallettes and colors it still has).
+
   Start the server with `npm run dev`, then run the collection from top to bottom (or use the Collection Runner). POST create pallette saves the new _id in {{palletteId}} and POST create color saves {{colorId}}, so the requests after them use those IDs. Every run uses a new pallette name and the last folder deletes that pallette, so the collection can be run again.
 variables:
   baseUrl: http://localhost:3000/api
+  token: ""
+  userId: ""
+  username: ""
   missingId: "000000000000000000000000"
   palletteName: ""
   palletteId: ""

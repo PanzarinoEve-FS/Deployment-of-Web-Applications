@@ -9,6 +9,7 @@ import { AccessibilityInfo, KeyboardAvoidingView, Platform, Text, View } from 'r
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { AuthProvider } from '@/auth/AuthProvider';
+import { requireLogin } from '@/auth/RequireLogin';
 import Header from '@/components/Header';
 import RouteAnnouncer from '@/components/RouteAnnouncer';
 import SkipLink from '@/components/SkipLink';
@@ -158,17 +159,7 @@ export default function App() {
                       screenOptions={{ headerShown: false, contentStyle: styles.screenContent }}
                     >
                       <Stack.Screen name="Home" component={HomeScreen} options={{ title: 'CRUD API' }} />
-                      <Stack.Screen name="Colors" component={ColorsScreen} options={{ title: PAGES.Colors.title }} />
-                      <Stack.Screen
-                        name="Pallettes"
-                        component={PallettesScreen}
-                        options={{ title: PAGES.Pallettes.title }}
-                      />
-                      <Stack.Screen name="Users" component={UsersScreen} options={{ title: PAGES.Users.title }} />
                       <Stack.Screen name="GeoData" component={GeoDataScreen} options={{ title: PAGES.GeoData.title }} />
-                      {/* The forms to add or change a pallette or a color. */}
-                      <Stack.Screen name="PalletteForm" component={PalletteFormScreen} />
-                      <Stack.Screen name="ColorForm" component={ColorFormScreen} />
                       {/* The account screens. */}
                       <Stack.Screen name="Login" component={LoginScreen} options={{ title: 'Log in' }} />
                       <Stack.Screen
@@ -176,7 +167,21 @@ export default function App() {
                         component={RegisterScreen}
                         options={{ title: 'Create an account' }}
                       />
-                      <Stack.Screen name="Profile" component={ProfileScreen} options={{ title: 'Profile' }} />
+                      {/* The screens that need a login (4.9): each user's own pallettes and colors,
+                          the users, the forms and Profile. A guest goes to Log in first, and comes back after. */}
+                      <Stack.Group screenLayout={requireLogin}>
+                        <Stack.Screen name="Colors" component={ColorsScreen} options={{ title: PAGES.Colors.title }} />
+                        <Stack.Screen
+                          name="Pallettes"
+                          component={PallettesScreen}
+                          options={{ title: PAGES.Pallettes.title }}
+                        />
+                        <Stack.Screen name="Users" component={UsersScreen} options={{ title: PAGES.Users.title }} />
+                        {/* The forms to add or change a pallette or a color. */}
+                        <Stack.Screen name="PalletteForm" component={PalletteFormScreen} />
+                        <Stack.Screen name="ColorForm" component={ColorFormScreen} />
+                        <Stack.Screen name="Profile" component={ProfileScreen} options={{ title: 'Profile' }} />
+                      </Stack.Group>
                     </Stack.Navigator>
                   </View>
 

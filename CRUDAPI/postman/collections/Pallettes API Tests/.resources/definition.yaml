@@ -2,9 +2,14 @@ $kind: collection
 description: |-
   Integration tests for the pallettes MongoDB collection: GET, GET by ID, POST, PUT by ID and DELETE by ID. Each request tests the status code and the returned payload.
 
+  The pallette and color routes need a login (4.9), and each account only sees and changes its own pallettes and colors. The Log in folder signs up a new test account and saves its token in {{token}}, every request sends it as "Authorization: Bearer {{token}}", and the Log out folder deletes the account at the end (with any pallettes and colors it still has).
+
   Start the server with `npm run dev`, then run the whole collection from top to bottom with the Collection Runner. POST create pallette saves the new pallette in collection variables, so the requests after it depend on it. Every run uses a new pallette name and deletes that pallette at the end, so the collection can be run again and again.
 variables:
   baseUrl: http://localhost:3000/api
+  token: ""
+  userId: ""
+  username: ""
   missingId: "000000000000000000000000"
   palletteName: ""
   palletteId: ""

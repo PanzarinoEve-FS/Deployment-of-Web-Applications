@@ -1,0 +1,36 @@
+$kind: http-request
+url: "{{baseUrl}}/auth/signup"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "fname": "Test",
+      "lname": "Tester",
+      "email": "{{username}}@example.com",
+      "username": "{{username}}",
+      "password": "password123"
+    }
+scripts:
+  - type: beforeRequest
+    code: |-
+      // A new account each run. Usernames and emails are unique.
+      pm.collectionVariables.set("username", "tester" + Date.now());
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      const res = pm.response.json();
+
+      pm.test("Status is 201 Created", () => pm.response.to.have.status(201));
+      pm.test("Sends back a token, so the new account is logged in", () => pm.expect(res.token).to.be.a("string"));
+
+      // Every request after this sends the token as "Authorization: Bearer {{token}}",
+      // so the pallettes made here belong to this account. The Log out folder deletes it.
+      if (res.token) {
+          pm.collectionVariables.set("token", res.token);
+          pm.collectionVariables.set("userId", res.data.id);
+      }
+    language: text/javascript
+order: 1000

@@ -1,4 +1,5 @@
-// Color: a color that belongs to a pallette.
+// Color: a color that belongs to a pallette, and to the user who made it
+// (user is that user's id, the same as its pallette's). Only they can see it or change it.
 import mongoose from 'mongoose';
 import Pallette from './Pallette';
 import messages from '../messages/messages';
@@ -18,6 +19,14 @@ const colorType = {
         values: COLOR_TYPES,
         message: messages.TYPE_INVALID,
     },
+};
+
+// Whose color the pallette validator below is checking. When a color is created, the
+// validator runs on the new color itself. When one is changed, it runs on the update
+// query, whose filter has the user (server/controllers/colorController.ts).
+const ownerOf = (context: unknown): unknown => {
+    if (context instanceof mongoose.Query) return context.getFilter().user;
+    return (context as { user?: unknown } | null)?.user;
 };
 
 // no nulls or repeats function
@@ -68,10 +77,22 @@ const COLORSchema = new mongoose.Schema(
             ref: 'Pallette',
             required: [true, messages.PALLETTE_REQUIRED],
             validate: {
-                // Async validator: the ID must belong to a pallette that exists.
-                validator: async (palletteId: mongoose.Types.ObjectId) => Boolean(await Pallette.exists({ _id: palletteId })),
+                // Async validator: the ID must belong to a pallette that exists, and that's
+                // the same user's. Someone else's pallette gets the same message as one that
+                // doesn't exist, so no one can find out which IDs are someone else's.
+                validator: async function (this: unknown, palletteId: mongoose.Types.ObjectId) {
+                    const user = ownerOf(this);
+                    return user !== undefined && Boolean(await Pallette.exists({ _id: palletteId, user }));
+                },
                 message: messages.PALLETTE_MISSING,
             },
+        },
+        // Number: the id of the user who made the color (server/models/User.ts).
+        // The controller sets it from the login token, so it isn't sent in the body.
+        user: {
+            type: Number,
+            required: [true, messages.OWNER_REQUIRED],
+            index: true,
         },
     },
     {

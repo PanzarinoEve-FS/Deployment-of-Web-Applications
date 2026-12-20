@@ -83,6 +83,8 @@ const messages = {
     OPACITY_TOO_LOW: 'opacity cannot be less than 0',
     OPACITY_TOO_HIGH: 'opacity cannot be more than 100',
     PALLETTE_REQUIRED: 'pallette is required',
+    // A pallette or color always gets its user from the login token, so this only shows up if that's missing.
+    OWNER_REQUIRED: 'user is required',
     PALLETTE_MISSING: 'pallette {VALUE} does not exist',
 
     // Query strings on the getAll routes (server/utils/queryPipeline.ts)

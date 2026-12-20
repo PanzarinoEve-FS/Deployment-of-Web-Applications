@@ -1,6 +1,8 @@
 $kind: http-request
 url: "{{baseUrl}}/pallettes?_id[in]={{palletteIds}}&NumberofColors[ne]=3&select=-hexcodes,-Description"
 method: GET
+headers:
+  Authorization: Bearer {{token}}
 scripts:
   - type: afterResponse
     code: |-
@@ -17,7 +19,7 @@ scripts:
 
       pm.test("select left out hexcodes, Description and __v", () => {
           res.data.forEach((p) => {
-              pm.expect(Object.keys(p).sort()).to.eql(["NumberofColors", "_id", "colorTypes", "created_at", "name", "updated_at"]);
+              pm.expect(Object.keys(p).sort()).to.eql(["NumberofColors", "_id", "colorTypes", "created_at", "name", "updated_at", "user"]);
           });
       });
     language: text/javascript

@@ -1,5 +1,10 @@
 // Pallette controller: the 5 CRUD functions for the pallettes collection.
 // server/routes/pallettes.ts connects each function to a URL.
+//
+// Each pallette belongs to the user who made it (4.9). Every route needs the
+// login token (requireAuth), and each function only reads or changes the logged
+// in user's own pallettes: someone else's pallette gets the same 404 as an ID
+// that doesn't exist, so nobody can find out what other users have saved.
 import type { Request, Response } from 'express';
 import Pallette from '../models/Pallette';
 import Color from '../models/Color';
@@ -8,6 +13,7 @@ import { metadata, notFound, handleError } from './responses';
 import type { IdParams } from './responses';
 import { queryPipeline, pagination } from '../utils/queryPipeline';
 import { findPallettes } from '../services/palletteService';
+import { currentUserId } from '../middleware/requireAuth';
 
 // The fields a pallette body can have. Anything else is left out.
 type PalletteBody = { name?: unknown; Description?: unknown; colorTypes?: unknown; hexcodes?: unknown };
@@ -19,7 +25,8 @@ const countHexcodes = (hexcodes: unknown) => {
     return Array.isArray(hexcodes) ? hexcodes.length : 1;
 };
 
-// Only these fields are read from a request body, so a client can't set _id or __v.
+// Only these fields are read from a request body, so a client can't set _id, __v
+// or user (the owner always comes from the login token).
 // NumberofColors isn't read from the body. It's counted from hexcodes.
 // The values can be anything a client sends, so the schema checks them.
 const palletteFields = ({ name, Description, colorTypes, hexcodes }: PalletteBody = {}): Record<string, unknown> => ({
@@ -30,7 +37,7 @@ const palletteFields = ({ name, Description, colorTypes, hexcodes }: PalletteBod
     NumberofColors: countHexcodes(hexcodes),
 });
 
-// 1. GET all: pallettes, 10 at a time, sorted by name.
+// 1. GET all: your pallettes, 10 at a time, sorted by name.
 // GET localhost:3000/api/pallettes
 // The query string can filter, sort, skip, limit and select, and each one runs
 // in the order it's written (server/utils/queryPipeline.ts), e.g.
@@ -39,7 +46,9 @@ const palletteFields = ({ name, Description, colorTypes, hexcodes }: PalletteBod
 export const getAllPallettes = async (req: Request, res: Response) => {
     try {
         const steps = queryPipeline(req, Pallette.schema, { defaultSort: 'name' });
-        const { data, total, pageTotal } = await findPallettes(steps);
+        // Only the logged in user's pallettes. "query" below shows the steps from
+        // the query string, and the owner filter always runs before them.
+        const { data, total, pageTotal } = await findPallettes(steps, currentUserId(req));
         res.status(200).json({
             message: messages.PALLETTES_FOUND,
             query: steps,
@@ -55,13 +64,13 @@ export const getAllPallettes = async (req: Request, res: Response) => {
     }
 };
 
-// 2. GET by ID: one pallette, with the colors it has.
+// 2. GET by ID: one of your pallettes, with the colors it has.
 // GET localhost:3000/api/pallettes/:id
 export const getPalletteById = async (req: Request<IdParams>, res: Response) => {
     const { id } = req.params;
     try {
         // populate('color') fills the virtual "color" field from the colors collection.
-        const pallette = await Pallette.findById(id).select('-__v').populate('color', '-__v');
+        const pallette = await Pallette.findOne({ _id: id, user: currentUserId(req) }).select('-__v').populate('color', '-__v');
         if (!pallette) return notFound(req, res, messages.PALLETTE_NOT_FOUND(id));
 
         res.status(200).json({
@@ -75,14 +84,14 @@ export const getPalletteById = async (req: Request<IdParams>, res: Response) => 
     }
 };
 
-// 3. POST: create a pallette.
+// 3. POST: create a pallette that belongs to you.
 // POST localhost:3000/api/pallettes
 // Body (raw JSON): { "name": "Sunset", "Description": "Warm sunset colors", "colorTypes": "red, orange", "hexcodes": ["#ff4500", "#ffa500"] }
-// NumberofColors is saved as 2, one for each hex code.
+// NumberofColors is saved as 2, one for each hex code, and user is your user id.
 export const createPallette = async (req: Request, res: Response) => {
     try {
         // create() runs the schema validators before saving.
-        const created = await Pallette.create(palletteFields(req.body));
+        const created = await Pallette.create({ ...palletteFields(req.body), user: currentUserId(req) });
         // create() can't use select(), so read the new pallette back without __v.
         const pallette = await Pallette.findById(created._id).select('-__v');
 
@@ -97,19 +106,21 @@ export const createPallette = async (req: Request, res: Response) => {
     }
 };
 
-// 4. PUT by ID: update a pallette. Only the fields sent in the body change.
+// 4. PUT by ID: update one of your pallettes. Only the fields sent in the body change.
 // PUT localhost:3000/api/pallettes/:id
 // Body (raw JSON): { "hexcodes": ["#00ffff", "#008080", "#000080"] }
 // Sending new hexcodes changes NumberofColors to match, here 3.
 export const updatePallette = async (req: Request<IdParams>, res: Response) => {
     const { id } = req.params;
     try {
+        // Your pallette with this ID. Someone else's pallette doesn't match.
+        const yours = { _id: id, user: currentUserId(req) };
         // Check the pallette is in the database first, so an unknown ID
         // gets a 404 even when the body has bad values.
-        const exists = await Pallette.exists({ _id: id });
+        const exists = await Pallette.exists(yours);
         if (!exists) return notFound(req, res, messages.PALLETTE_NOT_FOUND(id));
 
-        const pallette = await Pallette.findByIdAndUpdate(id, palletteFields(req.body), {
+        const pallette = await Pallette.findOneAndUpdate(yours, palletteFields(req.body), {
             returnDocument: 'after', // respond with the pallette after the update
             runValidators: true, // check the new values against the schema
             multipleCastError: true, // list every value of the wrong type, not just the first
@@ -128,16 +139,18 @@ export const updatePallette = async (req: Request<IdParams>, res: Response) => {
     }
 };
 
-// 5. DELETE by ID: remove a pallette and the colors it has.
+// 5. DELETE by ID: remove one of your pallettes and the colors it has.
 // DELETE localhost:3000/api/pallettes/:id
 export const deletePallette = async (req: Request<IdParams>, res: Response) => {
     const { id } = req.params;
     try {
+        // Your pallette with this ID. Someone else's pallette doesn't match.
+        const yours = { _id: id, user: currentUserId(req) };
         // Check the pallette is in the database first.
-        const exists = await Pallette.exists({ _id: id });
+        const exists = await Pallette.exists(yours);
         if (!exists) return notFound(req, res, messages.PALLETTE_NOT_FOUND(id));
 
-        const pallette = await Pallette.findByIdAndDelete(id).select('-__v');
+        const pallette = await Pallette.findOneAndDelete(yours).select('-__v');
         // It could have been deleted since the check above.
         if (!pallette) return notFound(req, res, messages.PALLETTE_NOT_FOUND(id));
 

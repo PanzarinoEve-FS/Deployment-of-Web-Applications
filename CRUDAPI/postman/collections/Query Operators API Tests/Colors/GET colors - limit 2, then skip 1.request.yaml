@@ -1,6 +1,8 @@
 $kind: http-request
 url: "{{baseUrl}}/colors?pallette[in]={{palletteIds}}&sort=opacity&limit=2&skip=1&select=name,opacity"
 method: GET
+headers:
+  Authorization: Bearer {{token}}
 scripts:
   - type: afterResponse
     code: |-

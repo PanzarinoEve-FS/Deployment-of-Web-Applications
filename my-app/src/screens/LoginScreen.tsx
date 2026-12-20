@@ -10,14 +10,14 @@ import FormPage from '@/components/forms/FormPage';
 import TextField, { type TextFieldInput } from '@/components/forms/TextField';
 import Notice from '@/components/Notice';
 import { colors, fonts } from '@/constants/theme';
-import type { RootStackParamList } from '@/navigation/routes';
+import { screenTitle, type RootStackParamList } from '@/navigation/routes';
 import { errorText } from '@/utils/request';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Login'>;
 
 /**
- * Log in, like the CRUD app's Login page: POST /auth/login with a username (or email) and password.
- * Once it works, the screen you came from shows again, now logged in.
+ * Log in, like the CRUD app's Login page: POST /auth/signin with a username (or email) and password.
+ * Once it works, the screen that sent you here opens (with the same params), or else the one you came from.
  */
 export default function LoginScreen({ navigation, route }: Props) {
   const { status, notice, login, clearNotice } = useAuth();
@@ -29,13 +29,16 @@ export default function LoginScreen({ navigation, route }: Props) {
   const from = route.params?.from;
 
   // Logged in (just now, or already when this screen opened): leave this screen.
-  // Back to Profile if it sent you here, or else back to where you were.
+  // On to the screen that sent you here, or else back to where you were.
   useEffect(() => {
     if (status !== 'authenticated') return;
-    if (from === 'Profile') navigation.dispatch(StackActions.replace('Profile'));
+    if (from) navigation.dispatch(StackActions.replace(from.screen, from.params));
     else if (navigation.canGoBack()) navigation.goBack();
     else navigation.dispatch(StackActions.replace('Home'));
   }, [status, from, navigation]);
+
+  // The screen that sent you here, like "Color Pallettes, page 2".
+  const wanted = from ? screenTitle({ name: from.screen, params: from.params }) : null;
 
   const submit = async () => {
     if (busy) return;
@@ -56,7 +59,14 @@ export default function LoginScreen({ navigation, route }: Props) {
   };
 
   return (
-    <FormPage title="Log in" intro="Log in to see your profile. The lists work without a login.">
+    <FormPage
+      title="Log in"
+      intro={
+        wanted
+          ? `${wanted} needs a login. Log in, and it opens next.`
+          : 'Log in to see your own pallettes and colors, the users, and your profile. Geo Data works without a login.'
+      }
+    >
       {notice ? <Notice notice={{ type: 'info', text: notice }} /> : null}
       <TextField
         label="Username or email"

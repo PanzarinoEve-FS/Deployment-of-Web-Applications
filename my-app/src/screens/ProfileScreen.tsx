@@ -1,6 +1,5 @@
-import { StackActions } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { tokenExpiresAt, useAuth, type ProfileChanges, type User } from '@/auth/AuthProvider';
@@ -13,6 +12,7 @@ import Heading from '@/components/Heading';
 import Notice from '@/components/Notice';
 import { Loading } from '@/components/Status';
 import { colors, fonts } from '@/constants/theme';
+import { useApiList } from '@/hooks/useApiList';
 import type { Notice as NoticeData } from '@/hooks/useChanges';
 import type { RootStackParamList } from '@/navigation/routes';
 import { confirmDelete } from '@/utils/confirm';
@@ -27,18 +27,15 @@ const FIELDS = ['fname', 'lname', 'email', 'username'] as const;
 
 /**
  * Your account, like the CRUD app's Profile page.
+ * - How many pallettes and colors you have: they belong to your account (4.9).
  * - Edit profile: PUT /users/<id> with only the fields that changed.
- * - Delete account: asks first, then DELETE /users/<id>, and logs out.
- * - Log out: forgets the login on this phone (or browser).
+ * - Delete account: asks first, then DELETE /users/<id>, which deletes your pallettes and colors too, and logs out.
+ * - Log out: POST /auth/logout ends the login on the server, and the app forgets it.
  *
- * It needs a login. Without one, Log in takes its place, and comes back here after.
+ * It needs a login (RequireLogin in App.tsx). Without one, Log in takes its place, and comes back here after.
  */
-export default function ProfileScreen({ navigation, route }: Props) {
+export default function ProfileScreen({ route }: Props) {
   const { status, user } = useAuth();
-
-  useEffect(() => {
-    if (status === 'guest') navigation.dispatch(StackActions.replace('Login', { from: 'Profile' }));
-  }, [status, navigation]);
 
   if (status !== 'authenticated' || !user) {
     return (
@@ -50,8 +47,17 @@ export default function ProfileScreen({ navigation, route }: Props) {
   return <Account user={user} welcome={Boolean(route.params?.welcome)} />;
 }
 
+/** How many there are in all, from a list's answer, or undefined until it's back. */
+function totalOf(list: ReturnType<typeof useApiList>) {
+  return list.state.status === 'ready' ? list.state.data.total : undefined;
+}
+
 function Account({ user, welcome }: { user: User; welcome: boolean }) {
-  const { token, updateProfile, deleteAccount, logout } = useAuth();
+  const { token, updateProfile, deleteAccount, signOut } = useAuth();
+  // Only your own pallettes and colors come back, so their totals are yours.
+  // limit=1 and select=name keep the answers small.
+  const pallettes = useApiList('pallettes?limit=1&select=name');
+  const colors = useApiList('colors?limit=1&select=name');
   const { width } = useWindowDimensions();
   const [message, setMessage] = useState<NoticeData | null>(
     welcome ? { type: 'success', text: `Welcome, ${user.fname}! Your account is ready.` } : null,
@@ -121,7 +127,10 @@ function Account({ user, welcome }: { user: User; welcome: boolean }) {
   };
 
   const remove = async () => {
-    const sure = await confirmDelete('Delete your account?', "Delete your account? This can't be undone.");
+    const sure = await confirmDelete(
+      'Delete your account?',
+      "Delete your account? Your pallettes and colors are deleted with it, and this can't be undone.",
+    );
     if (!sure) return;
     setBusy('deleting');
     try {
@@ -235,12 +244,14 @@ function Account({ user, welcome }: { user: User; welcome: boolean }) {
               items={[
                 ['Email', user.email],
                 ['User ID', user.id],
+                ['Your pallettes', totalOf(pallettes)],
+                ['Your colors', totalOf(colors)],
                 ['Logged in until', expiresAt ? new Date(expiresAt).toLocaleString() : undefined],
               ]}
             />
             <FormActions>
               <FormButton label="Edit profile" onPress={startEditing} disabled={busy !== null} />
-              <FormButton label="Log out" variant="secondary" onPress={() => logout()} needsInternet={false} />
+              <FormButton label="Log out" variant="secondary" onPress={signOut} needsInternet={false} />
               <FormButton
                 label={busy === 'deleting' ? 'Deleting…' : 'Delete account'}
                 variant="danger"
@@ -260,14 +271,21 @@ function Account({ user, welcome }: { user: User; welcome: boolean }) {
             <Text style={styles.code}>GET /auth/me</Text> checks your login when the app opens
           </Text>
           <Text role="listitem" style={styles.text}>
+            <Text style={styles.code}>GET /pallettes</Text> and <Text style={styles.code}>GET /colors</Text> count
+            yours (the server only sends your own)
+          </Text>
+          <Text role="listitem" style={styles.text}>
             <Text style={styles.code}>PUT /users/{user.id}</Text> saves your changes (only the fields that changed)
           </Text>
           <Text role="listitem" style={styles.text}>
-            <Text style={styles.code}>DELETE /users/{user.id}</Text> deletes your account
+            <Text style={styles.code}>DELETE /users/{user.id}</Text> deletes your account, with your pallettes and colors
+          </Text>
+          <Text role="listitem" style={styles.text}>
+            <Text style={styles.code}>POST /auth/logout</Text> ends this login on the server when you log out
           </Text>
         </View>
         <Text style={styles.text}>
-          Both need your login token, and the server only lets you change your own account.
+          They all need your login token, and the server only lets you change your own account.
         </Text>
       </View>
     </FormPage>

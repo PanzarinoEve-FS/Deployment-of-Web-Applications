@@ -1,10 +1,10 @@
 // The login services from the class video (4.4), in src/services, with the server mocked:
 // what each one sends, and what it saves in localStorage.
 import type { AxiosResponse } from 'axios'
-import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import api from '../api/client'
 import { sendRequest } from '../api/explorer'
-import { clearSession, saveSession } from '../api/session'
+import { clearSession, saveSession, setTokenRefusedHandler } from '../api/session'
 import authHeader from '../services/auth-header'
 import AuthService from '../services/auth.service'
 import UsersService from '../services/users.service'
@@ -155,5 +155,64 @@ describe("the Search page's requests (sendRequest)", () => {
     await sendRequest({ method: 'GET', path: 'users' })
 
     expect(client.request).toHaveBeenCalledWith(expect.objectContaining({ method: 'GET', url: '/users', headers: {} }))
+  })
+
+  describe('a 401', () => {
+    const refused = {
+      status: 401,
+      statusText: 'Unauthorized',
+      data: { message: 'Your login has expired or is not valid. Log in again' },
+      headers: {},
+    } as AxiosResponse
+    // What AuthProvider does then: log out.
+    const handler = vi.fn()
+
+    beforeEach(() => setTokenRefusedHandler(handler))
+    afterEach(() => setTokenRefusedHandler(null))
+
+    test('for the token in use ends the login, and the answer still comes back', async () => {
+      saveSession({ token, user: ada })
+      client.request.mockResolvedValue(refused)
+
+      const response = await sendRequest({ method: 'GET', path: 'pallettes?page=1' })
+
+      expect(handler).toHaveBeenCalledTimes(1)
+      expect(response.status).toBe(401)
+    })
+
+    test("from logging in is a wrong password, so the login in use doesn't end", async () => {
+      saveSession({ token, user: ada })
+      client.request.mockResolvedValue(refused)
+
+      await sendRequest({ method: 'POST', path: 'auth/login', body: '{"username":"ada","password":"nope-nope"}' })
+      await sendRequest({ method: 'POST', path: '/Auth/Signin/', body: '{}' })
+
+      expect(handler).not.toHaveBeenCalled()
+    })
+
+    test('for an older login, or for a guest, changes nothing', async () => {
+      saveSession({ token, user: ada })
+      client.request.mockImplementationOnce(async () => {
+        // Someone logged in again while the request was on its way.
+        saveSession({ token: 'newer.login.token', user: ada })
+        return refused
+      })
+      await sendRequest({ method: 'GET', path: 'colors' })
+
+      clearSession()
+      client.request.mockResolvedValue(refused)
+      await sendRequest({ method: 'GET', path: 'colors' })
+
+      expect(handler).not.toHaveBeenCalled()
+    })
+
+    test('other statuses change nothing', async () => {
+      saveSession({ token, user: ada })
+      client.request.mockResolvedValue({ ...refused, status: 403, statusText: 'Forbidden' })
+
+      await sendRequest({ method: 'PUT', path: 'users/7', body: '{}' })
+
+      expect(handler).not.toHaveBeenCalled()
+    })
   })
 })

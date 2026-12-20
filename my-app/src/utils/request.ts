@@ -4,7 +4,8 @@ import { queryOf, routeOf, toRequestQuery } from '@/utils/paths';
 
 /**
  * The login token, while someone's logged in. useAuth sets it.
- * Like the CRUD app, every request carries it, though only the account routes need it.
+ * Like the CRUD app, every request carries it. The pallettes, colors and users
+ * need it (4.9), and each user only gets their own pallettes and colors.
  */
 let authToken: string | null = null;
 
@@ -12,9 +13,38 @@ export function setAuthToken(token: string | null) {
   authToken = token;
 }
 
+/** True while this token is still the one in use: no one logged out, or in as someone else, since. */
+export function isTokenInUse(token: string) {
+  return authToken === token;
+}
+
 /** "Authorization: Bearer <token>" while someone's logged in, or nothing. */
 function authHeaders(): Record<string, string> {
   return authToken ? { Authorization: `Bearer ${authToken}` } : {};
+}
+
+/**
+ * What to do when the API turns the login token down (401), like after it ran out
+ * or the server forgot its login. useAuth sets it to log out, so Log in shows up.
+ */
+let onUnauthorized: (() => void) | null = null;
+
+export function setUnauthorizedHandler(handler: (() => void) | null) {
+  onUnauthorized = handler;
+}
+
+/** The routes that log in. Their 401 means a wrong username or password, not a bad token. */
+const LOGIN_ROUTE = /(^|\/)auth\/(login|signin)$/i;
+
+/**
+ * Calls the handler above for a 401 to a request that sent the token that's still in use.
+ * A 401 for a guest, for an older login, or from logging in (a wrong password) changes nothing.
+ * address is the request's path or its whole URL.
+ */
+function checkLogin(status: number, sentToken: string | null, address: string) {
+  if (status !== 401 || sentToken === null || sentToken !== authToken) return;
+  if (LOGIN_ROUTE.test(routeOf(address))) return;
+  onUnauthorized?.();
 }
 
 /** How long a POST, PUT or DELETE waits for an answer, like the CRUD app's 15 seconds. */
@@ -26,10 +56,12 @@ const TIMEOUT_TEXT = 'The server took too long to answer. Try again.';
  * An error answer (status 400 and up) throws an Error with the API's own message.
  */
 export async function requestJson(url: string, init?: RequestInit): Promise<JsonObject | null> {
+  const sentToken = authToken;
   const res = await fetch(url, {
     ...init,
     headers: { ...authHeaders(), ...(init?.headers as Record<string, string>) },
   });
+  checkLogin(res.status, sentToken, url);
   const body = asObject(await res.json().catch(() => null));
   if (!res.ok) {
     throw new Error(typeof body?.message === 'string' ? body.message : `The API answered ${res.status}`);
@@ -97,12 +129,14 @@ async function send(method: Method, path: string, body?: string) {
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
 
   try {
+    const sentToken = authToken;
     const res = await fetch(url, {
       method,
       headers: { ...authHeaders(), ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
       body,
       signal: controller.signal,
     });
+    checkLogin(res.status, sentToken, path);
     // A DELETE can answer with no body at all, so this is null then.
     const answer = asObject(await res.json().catch(() => null));
     const errors = Object.entries(asObject(answer?.errors) ?? {});

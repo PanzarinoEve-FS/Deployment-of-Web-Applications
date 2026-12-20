@@ -1,6 +1,8 @@
 $kind: http-request
 url: "{{baseUrl}}/pallettes/{{missingId}}"
 method: GET
+headers:
+  Authorization: Bearer {{token}}
 scripts:
   - type: afterResponse
     code: |-

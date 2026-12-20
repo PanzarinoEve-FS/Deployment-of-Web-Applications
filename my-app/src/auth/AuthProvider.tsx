@@ -1,9 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { clearSession, loadSession, saveSession } from '@/auth/sessionStore';
+import { API_URL } from '@/constants/api';
 import { useChanges } from '@/hooks/useChanges';
 import { asObject } from '@/utils/format';
-import { sendJson, setAuthToken, type JsonResult } from '@/utils/request';
+import { isTokenInUse, sendJson, setAuthToken, setUnauthorizedHandler, type JsonResult } from '@/utils/request';
 
 /** A user from the API. The password never comes back. */
 export type User = {
@@ -31,10 +32,10 @@ export type ProfileChanges = Partial<NewAccount>;
 
 /** What creating an account did. */
 export type RegisterResult = {
-  /** The API's answer: from POST /users, or from the login after it. */
+  /** The API's answer to POST /auth/signup. */
   result: JsonResult;
   /**
-   * True when the account was made, but the login after it didn't work (like a dropped connection).
+   * True when the account was made, but the answer had no login token to log in with.
    * Log in says so, since sending the form again would only say the username is taken.
    */
   logInNext: boolean;
@@ -46,15 +47,17 @@ type AuthValue = {
   token: string | null;
   /** A message for the Log in screen, like "Your login has expired. Log in again." */
   notice: string | null;
-  /** POST /auth/login. Logs in when it works. */
+  /** POST /auth/signin. Logs in when it works. */
   login: (username: string, password: string) => Promise<JsonResult>;
-  /** POST /users, then logs in as the new account. */
+  /** POST /auth/signup: makes the account and logs in as it, in one request. */
   register: (account: NewAccount) => Promise<RegisterResult>;
   /** PUT /users/<id> with just the fields that changed. */
   updateProfile: (changes: ProfileChanges) => Promise<JsonResult>;
-  /** DELETE /users/<id>, then logs out. */
+  /** DELETE /users/<id> (with your pallettes and colors), then logs out. */
   deleteAccount: () => Promise<JsonResult>;
-  /** Forgets the login. The notice shows on the Log in screen. */
+  /** The Log out button: POST /auth/logout ends this login on the server too, and the app forgets it. */
+  signOut: () => void;
+  /** Forgets the login on this phone (or browser). The notice shows on the Log in screen. */
   logout: (notice?: string) => void;
   clearNotice: () => void;
 };
@@ -62,7 +65,7 @@ type AuthValue = {
 /** The CRUD app's messages for a login that ends by itself. */
 export const EXPIRED = 'Your login has expired. Log in again.';
 export const DELETED = 'Your account was deleted.';
-/** For an account that was made, when the login after it didn't work. */
+/** For an account that was made, when its answer had no login token. */
 export const CREATED = 'Your account was created. Log in to continue.';
 
 /** A user object, with a number id and a username, like the API sends. */
@@ -94,7 +97,8 @@ const AuthContext = createContext<AuthValue | null>(null);
  * Keeps track of who's logged in, like the CRUD app's AuthProvider.
  * - Logging in saves the token, so the app stays logged in after it's closed.
  * - When the app opens, a saved login is checked with GET /auth/me.
- * - The login ends by itself when the token runs out (2 hours on the API).
+ * - The login ends by itself when the token runs out (2 hours on the API), or when
+ *   the API turns the token down (a 401), like after the server forgot its login.
  */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>({ status: 'checking', user: null, token: null, notice: null });
@@ -106,6 +110,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void clearSession();
     setState({ status: 'guest', user: null, token: null, notice: notice ?? null });
   }, []);
+
+  // A 401 to a request with the token in use means the login is over: log out, and
+  // the screens that need a login go to Log in with the expiry message.
+  useEffect(() => {
+    setUnauthorizedHandler(() => logout(EXPIRED));
+    return () => setUnauthorizedHandler(null);
+  }, [logout]);
 
   // Logged in: remember the token, and send it with every request from now on.
   const startSession = useCallback((token: string, user: User) => {
@@ -141,14 +152,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const answer = await sendJson('GET', 'auth/me');
         const fresh = answer.answer?.data;
-        if (cancelled) return;
+        // Someone logged out, or in as someone else, while it was checking: that login stays.
+        if (cancelled || !isTokenInUse(token)) return;
         if (answer.status === 401) logout(EXPIRED);
         // It worked: the API sent the user as they are now.
         else if (answer.ok && isUser(fresh)) startSession(token, fresh);
         // The API is down or slow: stay logged in with the saved user.
         else setState({ status: 'authenticated', user, token, notice: null });
       } catch {
-        if (!cancelled) setState({ status: 'authenticated', user, token, notice: null });
+        if (!cancelled && isTokenInUse(token)) setState({ status: 'authenticated', user, token, notice: null });
       }
     })().catch(() => {
       // The saved login wasn't JSON.
@@ -172,9 +184,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(timer);
   }, [state.token, logout]);
 
+  // POST /auth/signin, the class video's name for logging in (POST /auth/login does the same).
   const login = useCallback(
     async (username: string, password: string) => {
-      const result = await sendJson('POST', 'auth/login', { username: username.trim(), password });
+      const result = await sendJson('POST', 'auth/signin', { username: username.trim(), password });
       const token = result.answer?.token;
       const user = result.answer?.data;
       if (result.ok && typeof token === 'string' && isUser(user)) startSession(token, user);
@@ -183,22 +196,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [startSession],
   );
 
+  // POST /auth/signup makes the account and sends its login token back, like the CRUD
+  // app's Register page, so the new account is logged in with no second request.
   const register = useCallback(
     async (account: NewAccount): Promise<RegisterResult> => {
-      const created = await sendJson('POST', 'users', account);
-      if (!created.ok) return { result: created, logInNext: false };
+      const result = await sendJson('POST', 'auth/signup', account);
+      if (!result.ok) return { result, logInNext: false };
       changed();
-      // The API doesn't send a token for a new account, so it logs in next, like the CRUD app.
-      try {
-        const loggedIn = await login(account.username, account.password);
-        if (loggedIn.ok) return { result: loggedIn, logInNext: false };
-      } catch {
-        // Like a dropped connection. The account is there anyway, so it's the same as below.
+      const token = result.answer?.token;
+      const user = result.answer?.data;
+      if (typeof token === 'string' && isUser(user)) {
+        startSession(token, user);
+        return { result, logInNext: false };
       }
       setState(current => ({ ...current, notice: CREATED }));
-      return { result: created, logInNext: true };
+      return { result, logInNext: true };
     },
-    [login, changed],
+    [startSession, changed],
   );
 
   const { user } = state;
@@ -230,11 +244,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return result;
   }, [user, logout, changed]);
 
+  // Log out: POST /auth/logout deletes this login's session on the server, so the token
+  // stops working everywhere. The app forgets the login right away without waiting for
+  // the answer, so Log out works offline too. (Then the token just runs out by itself.)
+  const { token } = state;
+  const signOut = useCallback(() => {
+    if (token) {
+      fetch(`${API_URL}/auth/logout`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } }).catch(
+        () => {},
+      );
+    }
+    logout();
+  }, [token, logout]);
+
   const clearNotice = useCallback(() => setState(current => ({ ...current, notice: null })), []);
 
   const value = useMemo(
-    () => ({ ...state, login, register, updateProfile, deleteAccount, logout, clearNotice }),
-    [state, login, register, updateProfile, deleteAccount, logout, clearNotice],
+    () => ({ ...state, login, register, updateProfile, deleteAccount, signOut, logout, clearNotice }),
+    [state, login, register, updateProfile, deleteAccount, signOut, logout, clearNotice],
   );
 
   return <AuthContext value={value}>{children}</AuthContext>;

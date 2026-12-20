@@ -21,16 +21,9 @@ function Navigate({ to, from }: { to: string; from?: string }) {
   return null
 }
 
-// Search, Pallettes and Colors are open to guests too. They just wait for a saved login
-// to be checked first, so the page starts with the right person.
-export function CheckLogin({ children }: { children: ReactNode }) {
-  const { status } = useAuth()
-
-  if (status === 'checking') return <LoadingScreen message="Checking your login…" />
-  return <>{children}</>
-}
-
-// Profile needs a login. Guests go to /login, and come back here after logging in.
+// Search, Pallettes, Colors and Profile need a login (4.9): the pallettes and colors
+// are each user's own, and the API sends a 401 without a token. Guests go to /login,
+// and come back to the page they wanted after logging in.
 export function RequireAuth({ children }: { children: ReactNode }) {
   const { status } = useAuth()
   const pathname = usePathname()

@@ -14,6 +14,8 @@
 import mongoose from 'mongoose';
 import User, { CASE_INSENSITIVE } from '../models/User';
 import Counter from '../models/Counter';
+import Pallette from '../models/Pallette';
+import Color from '../models/Color';
 import { USER_FIELDS } from '../utils/userRules';
 import type { UserFields } from '../utils/userRules';
 
@@ -112,9 +114,13 @@ export const updateUser = async (id: unknown, changes: UserFields): Promise<Publ
 
 // 5. Delete by ID: delete the user and return them, or return undefined
 // when no user has that ID. Their id is never given out again (see the counter above).
+// Their pallettes and colors belong to them (4.9), so those are deleted too, first:
+// if something fails part way, the account is still there to delete again, and no
+// pallettes are left behind with no one who can see or delete them.
 export const deleteUser = async (id: unknown): Promise<PublicUser | undefined> => {
     const userId = toUserId(id);
     if (userId === undefined) return undefined;
+    await Promise.all([Pallette.deleteMany({ user: userId }), Color.deleteMany({ user: userId })]);
     const user = await User.findOneAndDelete({ id: userId }).lean();
     return user ? withoutPassword(user) : undefined;
 };

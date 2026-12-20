@@ -22,7 +22,7 @@ const EMPTY: UserForm = { fname: '', lname: '', email: '', username: '', passwor
 
 /**
  * Create an account, like the CRUD app's Register page.
- * It sends POST /users, then logs in as the new account, and opens Profile with a welcome.
+ * It sends POST /auth/signup, which makes the account and logs in as it, and opens Profile with a welcome.
  */
 export default function RegisterScreen({ navigation }: Props) {
   const { status, register } = useAuth();
@@ -72,9 +72,9 @@ export default function RegisterScreen({ navigation }: Props) {
       registered.current = true;
       const { result, logInNext } = await register(account);
       if (logInNext) {
-        // The account was made, but logging in after it didn't work.
+        // The account was made, but the answer had no login token.
         // Log in takes this screen's place, says so, and opens Profile once it works.
-        navigation.dispatch(StackActions.replace('Login', { from: 'Profile' }));
+        navigation.dispatch(StackActions.replace('Login', { from: { screen: 'Profile' } }));
         return;
       }
       if (!result.ok) {
@@ -141,7 +141,7 @@ export default function RegisterScreen({ navigation }: Props) {
       />
       <TextField
         label="Password"
-        hint="At least 8 characters"
+        hint="At least 6 characters"
         error={errors.password}
         value={form.password}
         onChangeText={value => set('password', value)}

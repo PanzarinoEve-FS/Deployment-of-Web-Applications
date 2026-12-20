@@ -1,5 +1,6 @@
 // Pallette: a pallette of colors.
-// Pallettes contain a set of colors
+// Pallettes contain a set of colors, and each one belongs to the user who made it
+// (user is that user's id). Only they can see it or change it (server/controllers/palletteController.ts).
 import mongoose from 'mongoose';
 import messages from '../messages/messages';
 
@@ -19,7 +20,6 @@ const palletteSchema = new mongoose.Schema(
             trim: true,
             minlength: [2, messages.PALLETTE_NAME_TOO_SHORT],
             maxlength: [30, messages.PALLETTE_NAME_TOO_LONG],
-            unique: true,
         },
         //String: short description of the pallette.
         Description: {
@@ -53,6 +53,13 @@ const palletteSchema = new mongoose.Schema(
             type: Number,
             max: [999, messages.NUMBER_OF_COLORS_TOO_HIGH],
         },
+        // Number: the id of the user who made the pallette (server/models/User.ts).
+        // The controller sets it from the login token, so it isn't sent in the body.
+        user: {
+            type: Number,
+            required: [true, messages.OWNER_REQUIRED],
+            index: true,
+        },
     },
     {
         // Include virtual fields (like "color" below) when a pallette is sent as JSON.
@@ -62,6 +69,10 @@ const palletteSchema = new mongoose.Schema(
         timestamps: { createdAt: 'created_at', updatedAt: 'updated_at' } as const,
     }
 );
+
+// No two of one user's pallettes have the same name, but two users can each have a "Sunset".
+// (name goes first, so a 409 says the name is taken.)
+palletteSchema.index({ name: 1, user: 1 }, { unique: true });
 
 // Virtual field: it isn't saved on the pallette.
 palletteSchema.virtual('color', {

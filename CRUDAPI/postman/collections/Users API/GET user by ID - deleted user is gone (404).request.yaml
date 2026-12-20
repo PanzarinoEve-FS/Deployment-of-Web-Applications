@@ -1,6 +1,8 @@
 $kind: http-request
 url: "{{baseUrl}}/users/{{userId}}"
 method: GET
+headers:
+  Authorization: Bearer {{signupToken}}
 scripts:
   - type: afterResponse
     code: |-

@@ -71,3 +71,18 @@ export function clearSession({ keepSaved = false }: { keepSaved?: boolean } = {}
 export function getSession(): Session | null {
   return current
 }
+
+// What to do when the API turns the login's token down (a 401), like after the server
+// forgot its logins. AuthProvider sets it to log out, so the page goes to Login, which
+// says the login expired.
+let onTokenRefused: (() => void) | null = null
+
+export function setTokenRefusedHandler(handler: (() => void) | null): void {
+  onTokenRefused = handler
+}
+
+// A request sent with this token got a 401 (api/explorer.ts). Only the login that's still
+// in use ends: the answer to a request from an older login changes nothing.
+export function tokenRefused(token: string): void {
+  if (current?.token === token) onTokenRefused?.()
+}

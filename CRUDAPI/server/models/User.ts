@@ -1,5 +1,7 @@
 // User: someone who can sign up and log in. The /api/users and /api/auth routes use it.
 // A saved user looks like { id, fname, lname, email, username, password, created_at, updated_at }.
+// A user has many pallettes and many colors: each pallette and color saves its user's id
+// (the "user" field in Pallette.ts and Color.ts), and the virtuals below find them.
 // The password is saved as a bcrypt hash (the pre-save hook below) and never sent back.
 // The rules for each field are in server/utils/userRules.ts, which checks them before saving.
 import mongoose from 'mongoose';
@@ -74,6 +76,20 @@ const userSchema = new mongoose.Schema(
 // checks first, and these indexes stop two sign-ups that check at the same moment.
 userSchema.index({ username: 1 }, { unique: true, collation: CASE_INSENSITIVE });
 userSchema.index({ email: 1 }, { unique: true, collation: CASE_INSENSITIVE });
+
+// The user's pallettes and colors. Virtuals aren't saved on the user: populate('pallettes')
+// finds the pallettes whose user is this user's id. Deleting a user deletes these too
+// (server/services/userService.ts).
+userSchema.virtual('pallettes', {
+    ref: 'Pallette',
+    localField: 'id',
+    foreignField: 'user',
+});
+userSchema.virtual('colors', {
+    ref: 'Color',
+    localField: 'id',
+    foreignField: 'user',
+});
 
 // Protecting the password: right before a user is saved, a new or changed
 // password is salted and hashed with bcrypt (server/utils/password.ts), so the

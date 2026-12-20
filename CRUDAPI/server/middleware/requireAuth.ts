@@ -1,9 +1,11 @@
 // Route middleware for logging in, made with Passport (the strategies are in
 // server/services/passport.ts).
-// - requireAuth (4.2) protects the routes that need a login, like PUT /api/users/:id.
+// - requireAuth (4.2) protects the routes that need a login: every pallette and
+//   color route (4.9), reading the users, and PUT and DELETE /api/users/:id.
 //   It runs Passport's jwt strategy on the Authorization header ("Bearer <token>"
 //   or just the token), puts the logged in user on req.user, and puts the token's
 //   id and end time on req.authInfo (for logging out).
+// - currentUserId reads the logged in user's id, for the routes after requireAuth.
 // - requireSignin (4.3) runs Passport's local strategy on the username (or email)
 //   and password that POST /api/auth/login was sent.
 // - ownAccountOnly then makes sure the :id is the logged in user's.
@@ -40,6 +42,14 @@ export const requireAuth = (req: Request, res: Response, next: NextFunction) => 
         req.authInfo = info;
         next();
     })(req, res, next);
+};
+
+// The logged in user's id (4.9). Pallettes and colors are saved with it, so each
+// user only reads and changes their own. Only for routes after requireAuth,
+// which is what puts the user on req.user.
+export const currentUserId = (req: Request): number => {
+    if (!req.user) throw new Error('currentUserId needs requireAuth to run first');
+    return req.user.id;
 };
 
 // A username that's filled in. A password is checked just as it was typed

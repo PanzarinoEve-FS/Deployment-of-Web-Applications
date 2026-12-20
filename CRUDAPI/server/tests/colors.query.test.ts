@@ -3,11 +3,22 @@ import request from "supertest"
 import { afterAll, beforeAll, describe, expect, test } from "vitest"
 import app from "./helpers/app"
 import { startDatabase, stopDatabase } from "./helpers/testDatabase"
+import { addOwners, logIn } from "./helpers/login"
 
 type Color = { name: string; colorType: string[]; opacity: number; pallette: { name: string } }
 
-beforeAll(() => startDatabase("colors"))
+// GET /api/colors needs a login, and it only sends the logged in user's colors.
+// Steve owns the test colors (tests/fixtures.ts), so every request is made as Steve.
+let auth: { Authorization: string }
+beforeAll(async () => {
+    await startDatabase("colors")
+    await addOwners()
+    auth = await logIn("steve")
+})
 afterAll(() => stopDatabase())
+
+// A GET request with Steve's login token.
+const get = (url: string) => request(app).get(url).set(auth)
 
 // The color names in a response, in order.
 const names = (res: request.Response): string[] => res.body.data.map((color: Color) => color.name)
@@ -17,7 +28,7 @@ describe("GET /api/colors with a query string", () => {
     describe("query operators and select return limited data", () => {
 
         test("opacity[gte]=50&opacity[lt]=100 with select=name,opacity", async () => {
-            const res = await request(app).get("/api/colors?opacity[gte]=50&opacity[lt]=100&select=name,opacity")
+            const res = await get("/api/colors?opacity[gte]=50&opacity[lt]=100&select=name,opacity")
 
             expect(res.status).toBe(200)
             expect(res.body.message).toBe("Get all colors")
@@ -31,19 +42,19 @@ describe("GET /api/colors with a query string", () => {
         })
 
         test("colorType[in]=blue,green with select=-pallette,-hexcode", async () => {
-            const res = await request(app).get("/api/colors?colorType[in]=blue,green&select=-pallette,-hexcode")
+            const res = await get("/api/colors?colorType[in]=blue,green&select=-pallette,-hexcode")
 
             expect(res.status).toBe(200)
             expect(names(res)).toEqual(["Deep Sea", "Turquoise", "Moss", "Baby Blue"])
             res.body.data.forEach((color: Color) => {
-                expect(Object.keys(color).sort()).toEqual(["_id", "colorType", "created_at", "name", "opacity", "updated_at"])
+                expect(Object.keys(color).sort()).toEqual(["_id", "colorType", "created_at", "name", "opacity", "updated_at", "user"])
                 expect(color.colorType.some((type) => ["blue", "green"].includes(type))).toBe(true)
             })
         })
 
         test("select=name,pallette still shows each color's pallette with populate()", async () => {
             // colorType=Black finds "black", since the schema saves color types in lowercase.
-            const res = await request(app).get("/api/colors?colorType=Black&select=name,pallette")
+            const res = await get("/api/colors?colorType=Black&select=name,pallette")
 
             expect(res.status).toBe(200)
             expect(res.body.data.map((color: Color) => [color.name, color.pallette.name])).toEqual([
@@ -61,7 +72,7 @@ describe("GET /api/colors with a query string", () => {
     describe("skip and limit", () => {
 
         test("limit=5 returns the first 5 colors", async () => {
-            const res = await request(app).get("/api/colors?limit=5")
+            const res = await get("/api/colors?limit=5")
 
             expect(res.status).toBe(200)
             expect(names(res)).toEqual(["Red", "Bright Red", "Pastel Red", "Dark Red", "Blood Red"])
@@ -75,7 +86,7 @@ describe("GET /api/colors with a query string", () => {
         })
 
         test("skip=10&limit=5 skips the first 10 colors", async () => {
-            const res = await request(app).get("/api/colors?skip=10&limit=5")
+            const res = await get("/api/colors?skip=10&limit=5")
 
             expect(res.status).toBe(200)
             expect(names(res)).toEqual(["Bark", "Black", "White", "Baby Blue"])
@@ -84,7 +95,7 @@ describe("GET /api/colors with a query string", () => {
         })
 
         test("skip=12&limit=5 skips the first 12 colors", async () => {
-            const res = await request(app).get("/api/colors?skip=12&limit=5")
+            const res = await get("/api/colors?skip=12&limit=5")
 
             expect(res.status).toBe(200)
             expect(names(res)).toEqual(["White", "Baby Blue"])
@@ -94,7 +105,7 @@ describe("GET /api/colors with a query string", () => {
     describe("sort in both directions", () => {
 
         test("sort=opacity goes from most see-through to most solid", async () => {
-            const res = await request(app).get("/api/colors?sort=opacity&limit=14&select=name,opacity")
+            const res = await get("/api/colors?sort=opacity&limit=14&select=name,opacity")
 
             expect(res.status).toBe(200)
             expect(res.body.data.map((color: Color) => color.opacity)).toEqual([20, 30, 40, 50, 55, 60, 65, 75, 80, 85, 90, 100, 100, 100])
@@ -105,7 +116,7 @@ describe("GET /api/colors with a query string", () => {
         })
 
         test("sort=-opacity goes from most solid to most see-through", async () => {
-            const res = await request(app).get("/api/colors?sort=-opacity&limit=14&select=name,opacity")
+            const res = await get("/api/colors?sort=-opacity&limit=14&select=name,opacity")
 
             expect(res.status).toBe(200)
             expect(res.body.data.map((color: Color) => color.opacity)).toEqual([100, 100, 100, 90, 85, 80, 75, 65, 60, 55, 50, 40, 30, 20])
@@ -116,8 +127,8 @@ describe("GET /api/colors with a query string", () => {
         })
 
         test("sort=-opacity,name sorts by opacity first, then by name for ties", async () => {
-            const opacityFirst = await request(app).get("/api/colors?sort=-opacity,name&limit=4&select=name,opacity")
-            const nameFirst = await request(app).get("/api/colors?sort=name,-opacity&limit=4&select=name,opacity")
+            const opacityFirst = await get("/api/colors?sort=-opacity,name&limit=4&select=name,opacity")
+            const nameFirst = await get("/api/colors?sort=name,-opacity&limit=4&select=name,opacity")
 
             expect(names(opacityFirst)).toEqual(["Black", "Deep Sea", "Red", "Bright Red"])
             expect(names(nameFirst)).toEqual(["Baby Blue", "Bark", "Black", "Blood Red"])
@@ -127,8 +138,8 @@ describe("GET /api/colors with a query string", () => {
     describe("every operation runs in the order it's written", () => {
 
         test("sort then limit keeps the 3 most solid, limit then sort sorts the first 3", async () => {
-            const sortFirst = await request(app).get("/api/colors?sort=-opacity&limit=3&select=name,opacity")
-            const limitFirst = await request(app).get("/api/colors?limit=3&sort=-opacity&select=name,opacity")
+            const sortFirst = await get("/api/colors?sort=-opacity&limit=3&select=name,opacity")
+            const limitFirst = await get("/api/colors?limit=3&sort=-opacity&select=name,opacity")
 
             expect(names(sortFirst)).toEqual(["Red", "Deep Sea", "Black"])
             // The first 3 colors are Red (100), Bright Red (90) and Pastel Red (60), then they're sorted.
@@ -136,16 +147,16 @@ describe("GET /api/colors with a query string", () => {
         })
 
         test("skip then limit is not the same as limit then skip", async () => {
-            const skipFirst = await request(app).get("/api/colors?skip=3&limit=5&select=name")
-            const limitFirst = await request(app).get("/api/colors?limit=5&skip=3&select=name")
+            const skipFirst = await get("/api/colors?skip=3&limit=5&select=name")
+            const limitFirst = await get("/api/colors?limit=5&skip=3&select=name")
 
             expect(names(skipFirst)).toEqual(["Dark Red", "Blood Red", "Sunset Orange", "Gold", "Deep Sea"])
             expect(names(limitFirst)).toEqual(["Dark Red", "Blood Red"])
         })
 
         test("a filter before a limit is not the same as a filter after it", async () => {
-            const filterFirst = await request(app).get("/api/colors?opacity[gte]=80&limit=3&select=name,opacity")
-            const limitFirst = await request(app).get("/api/colors?limit=3&opacity[gte]=80&select=name,opacity")
+            const filterFirst = await get("/api/colors?opacity[gte]=80&limit=3&select=name,opacity")
+            const limitFirst = await get("/api/colors?limit=3&opacity[gte]=80&select=name,opacity")
 
             expect(names(filterFirst)).toEqual(["Red", "Bright Red", "Sunset Orange"])
             // Of the first 3 colors, Pastel Red (60) doesn't pass the filter.
@@ -155,7 +166,7 @@ describe("GET /api/colors with a query string", () => {
         })
 
         test("all five in a mixed-up order, each working on what the step before it left", async () => {
-            const res = await request(app).get("/api/colors?select=name,opacity,pallette&opacity[gte]=50&sort=-opacity,name&skip=2&limit=3")
+            const res = await get("/api/colors?select=name,opacity,pallette&opacity[gte]=50&sort=-opacity,name&skip=2&limit=3")
 
             // 11 colors have opacity 50 or more. Most solid first (Black, Deep Sea, Red,
             // Bright Red, Bark...), skip 2, then keep 3.
@@ -177,7 +188,7 @@ describe("GET /api/colors with a query string", () => {
         })
 
         test("the same operator twice still runs both filters", async () => {
-            const res = await request(app).get("/api/colors?name[ne]=Red&name[ne]=Black&limit=20&select=name")
+            const res = await get("/api/colors?name[ne]=Red&name[ne]=Black&limit=20&select=name")
 
             expect(res.status).toBe(200)
             expect(res.body.query[1]).toEqual({ filter: { $and: [{ name: { $ne: "Red" } }, { name: { $ne: "Black" } }] } })
@@ -187,8 +198,8 @@ describe("GET /api/colors with a query string", () => {
         })
 
         test("a step can't use a field that a select before it left out", async () => {
-            const selectFirst = await request(app).get("/api/colors?select=name&opacity[gte]=50")
-            const filterFirst = await request(app).get("/api/colors?opacity[gte]=50&select=name")
+            const selectFirst = await get("/api/colors?select=name&opacity[gte]=50")
+            const filterFirst = await get("/api/colors?opacity[gte]=50&select=name")
 
             expect(selectFirst.status).toBe(400)
             expect(selectFirst.body.message).toBe("opacity[gte] uses opacity, but a select before it left opacity out")
@@ -201,8 +212,8 @@ describe("GET /api/colors with a query string", () => {
     describe("pagination with page", () => {
 
         test("page=1 and page=2 split the 14 colors into 10 and 4", async () => {
-            const page1 = await request(app).get("/api/colors?page=1&select=name")
-            const page2 = await request(app).get("/api/colors?page=2&select=name")
+            const page1 = await get("/api/colors?page=1&select=name")
+            const page2 = await get("/api/colors?page=2&select=name")
 
             expect(page1.status).toBe(200)
             expect(page1.body.count).toBe(10)
@@ -214,8 +225,8 @@ describe("GET /api/colors with a query string", () => {
         })
 
         test("a filter before page is not the same as a filter after it", async () => {
-            const filterFirst = await request(app).get("/api/colors?opacity[gte]=50&page=2&limit=4&select=name")
-            const pageFirst = await request(app).get("/api/colors?page=2&limit=4&opacity[gte]=50&select=name")
+            const filterFirst = await get("/api/colors?opacity[gte]=50&page=2&limit=4&select=name")
+            const pageFirst = await get("/api/colors?page=2&limit=4&opacity[gte]=50&select=name")
 
             // 11 colors have 50 or more, so 3 pages of 4.
             expect(names(filterFirst)).toEqual(["Sunset Orange", "Gold", "Deep Sea", "Moss"])
@@ -227,7 +238,7 @@ describe("GET /api/colors with a query string", () => {
         })
 
         test("prev and next keep the rest of the query string as it was written", async () => {
-            const res = await request(app).get("/api/colors?colorType[in]=red&sort=-opacity&page=2&limit=2&select=name")
+            const res = await get("/api/colors?colorType[in]=red&sort=-opacity&page=2&limit=2&select=name")
 
             expect(res.body.pagination.prev).toBe("/api/colors?colorType[in]=red&sort=-opacity&page=1&limit=2&select=name")
             expect(res.body.pagination.next).toBe("/api/colors?colorType[in]=red&sort=-opacity&page=3&limit=2&select=name")
@@ -241,12 +252,12 @@ describe("GET /api/colors with a query string", () => {
             ["opacity[between]=10", "between is not a query operator. Use one of: eq, ne, gt, gte, lt, lte, in, nin"],
             ["pallette=123", 'pallette must be a MongoDB ID (got "123")'],
             ["sort=name,-name", "sort has name in it more than once"],
-            ["shade=red", '"shade" is not a field. Use one of: name, colorType, hexcode, opacity, pallette, _id, created_at, updated_at'],
+            ["shade=red", '"shade" is not a field. Use one of: name, colorType, hexcode, opacity, pallette, user, _id, created_at, updated_at'],
             ["limit=0", "limit must be a whole number from 1 to 100"],
             ["page=abc", "page must be a whole number, 1 or more"],
             ["page=1&page=2", "page is in the query string more than once"],
         ])("?%s", async (queryString, message) => {
-            const res = await request(app).get(`/api/colors?${queryString}`)
+            const res = await get(`/api/colors?${queryString}`)
 
             expect(res.status).toBe(400)
             expect(res.body.message).toBe(message)
